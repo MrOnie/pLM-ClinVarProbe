@@ -1,0 +1,12 @@
+{
+  "full_10k_n": 10000,
+  "full_10k_pfam_superfamilies": 451,
+  "mut_clean_logreg_sf_auc": 0.93572712,
+  "mut_clean_lgbm_sf_auc": 0.93941736,
+  "all_full_lgbm_sf_auc": 0.94616494,
+  "variant_disjoint_n": 9526,
+  "variant_disjoint_mut_clean_auc": 0.938706766051573,
+  "gene_disjoint_n": 4256,
+  "gene_disjoint_genes": 901,
+  "gene_disjoint_mut_clean_auc": 0.9309607043250703
+}

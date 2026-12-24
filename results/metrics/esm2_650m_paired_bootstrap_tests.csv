@@ -1,0 +1,7 @@
+delta_auc,ci_lo,ci_hi,p_value,auc_a,auc_b,model_a,model_b,description
+0.06008972845336469,0.04913139285985177,0.07175119736638723,0.0005,0.946775678866588,0.8866859504132233,pLM_all+Phys_clean+Cons,Phys_clean+Cons,Pure pLM lift over clean Phys+Cons (no length/pos)
+0.061021251475796845,0.05017591280889226,0.07249418153944193,0.0005,0.9477072018890201,0.8866859504132233,pLM_mut+Phys_clean+Cons,Phys_clean+Cons,Mut-only pLM lift over clean Phys+Cons (no WT priors)
+0.011380165289256228,0.007265806053184898,0.015872169776419406,0.0005,0.9581558441558442,0.946775678866588,pLM_all+Phys_all+Cons,pLM_all+Phys_clean+Cons,"Shortcut inflation from adding (log_seq_len, rel_prot_pos) to pLM+Phys+Cons"
+0.10723966942148755,0.08916173622917797,0.1257033927312745,0.0005,0.8414214876033057,0.7341818181818182,Phys_with_length_pos,Phys_clean_only,"Shortcut inflation from adding (log_seq_len, rel_prot_pos) to Phys_only"
+0.00914935064935074,-0.0007281682408042361,0.01915623246302687,0.064,0.946775678866588,0.9376263282172372,pLM_all+Phys_clean+Cons,pLM_h_wt_only (shortcut),Clean mutation model vs WT-only shortcut embedding
+0.005658205430932539,0.002428171426855108,0.008777167710672554,0.0005,0.91285360094451,0.9071953955135774,ZeroShot_MaskedMarginal,ZeroShot_WTMarginal,Masked-marginal vs WT-marginal LLR zero-shot

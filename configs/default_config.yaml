@@ -1,0 +1,30 @@
+project:
+  name: pLM-ClinVarProbe
+  random_seed: 42
+
+data:
+  clinvar_url: "https://ftp.ncbi.nlm.nih.gov/pub/clinvar/tab_delimited/variant_summary.txt.gz"
+  assembly: "GRCh38"
+  min_review_stars: 2
+  # Balanced benchmark sample size for fast local CPU ESM-2 35M iteration
+  # Set max_variants_local: null to keep all curated variants
+  max_variants_local: 2000
+  max_genes_local: 250
+  temporal_cutoff_year: 2024
+  uniprot_batch_size: 50
+  ucsc_genome: "hg38"
+  ucsc_tracks:
+    - "phyloP100way"
+    - "phastCons100way"
+
+esm2:
+  local_model: "facebook/esm2_t12_35M_UR50D"
+  colab_model: "facebook/esm2_t33_650M_UR50D"
+  max_context_len: 1022
+  batch_size_cpu: 4
+
+modeling:
+  n_splits: 5
+  few_shot_sizes: [10, 25, 50, 100, 250, 500]
+  calibration_method: "sigmoid"
+  bootstrap_resamples: 1000

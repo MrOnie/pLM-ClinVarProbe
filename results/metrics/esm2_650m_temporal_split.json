@@ -1,0 +1,15 @@
+{
+  "cutoff_year": 2024,
+  "n_train": 323,
+  "n_test_unseen_genes": 758,
+  "n_test_genes": 135,
+  "lgbm_metrics": {
+    "roc_auc": 0.9492451847995835,
+    "pr_auc": 0.9273168309515207,
+    "mcc": 0.758191486757099,
+    "balanced_acc": 0.885035282549598,
+    "brier": 0.09228752916535435,
+    "ece": 0.06072679220592017
+  },
+  "zeroshot_masked_roc_auc": 0.9120828272311874
+}

@@ -1,0 +1,16 @@
+{
+  "cutoff_year": 2024,
+  "n_train": 1385,
+  "n_test_unseen_clusters": 3555,
+  "n_test_clusters": 647,
+  "mut_clean_logreg": {
+    "roc_auc": 0.9229782550612283,
+    "pr_auc": 0.8793594574508967,
+    "mcc": 0.6623843964841389,
+    "balanced_acc": 0.8420930300371209,
+    "brier": 0.12491128593683243,
+    "ece": 0.11372533640110376
+  },
+  "zeroshot_masked_auc": 0.9017278430968331,
+  "alphamissense_same_test_auc": 0.951392311126314
+}

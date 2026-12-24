@@ -1,0 +1,25 @@
+{
+  "assembly": "GRCh38",
+  "total_assembly_snvs": 4295841,
+  "total_missense_snvs": 2575714,
+  "missense_category_counts": {
+    "pathogenic": 72632,
+    "benign": 147031,
+    "vus": 2171984,
+    "conflicting": 122840,
+    "other": 61227
+  },
+  "missense_vus_pct": 84.33,
+  "missense_conflicting_pct": 4.77,
+  "missense_vus_or_conflicting_pct": 89.09,
+  "curated_min_stars": 2,
+  "curated_total_variants": 67079,
+  "curated_pathogenic": 25566,
+  "curated_benign": 41513,
+  "curated_unique_genes": 7357,
+  "curated_temporal_2024_plus": 52962,
+  "subset_total": 2000,
+  "subset_genes": 249,
+  "subset_pathogenic": 1000,
+  "subset_benign": 1000
+}

@@ -1,0 +1,25 @@
+{
+  "phys_cols": [
+    "grantham",
+    "blosum62",
+    "delta_hydrophobicity",
+    "abs_delta_hydrophobicity",
+    "delta_charge",
+    "abs_delta_charge",
+    "delta_volume",
+    "abs_delta_volume",
+    "delta_polarity",
+    "delta_composition",
+    "wt_is_gly",
+    "mut_is_pro",
+    "pro_or_gly_change",
+    "cys_change",
+    "aromatic_change",
+    "rel_prot_pos",
+    "log_seq_len"
+  ],
+  "cons_cols": [
+    "phyloP100way",
+    "phastCons100way"
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "n_evaluated": 9294,
+  "brier_decomposition_pLM_MutClean_LGBM": {
+    "brier": 0.09671414562049216,
+    "reliability": 0.0008100356329278521,
+    "resolution": 0.1534170503504293,
+    "uncertainty": 0.2499998958073286
+  },
+  "pLM_MutClean_sens_at_95spec": 0.7129032258064516,
+  "pLM_MutClean_sens_at_99spec": 0.3965591397849462,
+  "AlphaMissense_sens_at_95spec": 0.8053763440860215,
+  "AlphaMissense_sens_at_99spec": 0.5423655913978495,
+  "clingen_PP3_BP4_pLM_MutClean": {
+    "PP3_Supporting_LR2.08": 0.7088570014058955,
+    "PP3_Moderate_LR4.33": 0.8257548991015372,
+    "PP3_Strong_LR18.7": 0.9476271754225254,
+    "BP4_Supporting_LR0.48": 0.38552239075837597,
+    "BP4_Moderate_LR0.23": 0.2959835755021398,
+    "max_achieved_LR": 49.20868401913605,
+    "min_achieved_LR": 0.012593308624359109,
+    "pct_reaching_PP3_Sup": 42.7,
+    "pct_reaching_BP4_Sup": 43.8
+  },
+  "clingen_PP3_BP4_AlphaMissense": {
+    "PP3_Supporting_LR2.08": 0.5424917293233082,
+    "PP3_Moderate_LR4.33": 0.7095383458646616,
+    "PP3_Strong_LR18.7": 0.9339293233082706,
+    "BP4_Supporting_LR0.48": 0.245796992481203,
+    "BP4_Moderate_LR0.23": 0.16850676691729324,
+    "max_achieved_LR": 113.90687528971944,
+    "min_achieved_LR": 0.004535202582532941,
+    "pct_reaching_PP3_Sup": 44.7,
+    "pct_reaching_BP4_Sup": 45.4
+  }
+}

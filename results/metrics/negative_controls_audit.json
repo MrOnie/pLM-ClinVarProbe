@@ -1,0 +1,11 @@
+{
+  "within_gene_permuted_labels_mut_clean_auc": 0.73587744,
+  "within_gene_permuted_labels_zs_llr_auc": 0.72523498,
+  "synonymous_clinvar_control": {
+    "n_synonymous_verified_genes": 102038,
+    "n_pathogenic_splice_syn": 303,
+    "n_benign_syn": 101735,
+    "algebraic_esm2_llr_auc": 0.5,
+    "length_pos_shortcut_lgo_auc_on_synonymous": 0.6045184205843792
+  }
+}

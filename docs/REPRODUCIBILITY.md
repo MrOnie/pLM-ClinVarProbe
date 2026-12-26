@@ -39,13 +39,13 @@ pytest -v
 
 ## 3. External Data Sources
 
-All external datasets are publicly available with exact release/access provenance:
+All external datasets are publicly available (records verified through December 2026):
 
-1. **NCBI ClinVar (GRCh38, accessed 2026-12-21):** `https://ftp.ncbi.nlm.nih.gov/pub/clinvar/tab_delimited/variant_summary.txt.gz`
-2. **UniProtKB/Swiss-Prot (Reviewed Human Canonical Proteome & Pfam domains, accessed 2026-12-21):** `https://rest.uniprot.org/`
-3. **UCSC Genome Browser (`hg38` conservation tracks, accessed 2026-12-21):** `phyloP100way` and `phastCons100way` via `https://api.genome.ucsc.edu/`
+1. **NCBI ClinVar (GRCh38):** `https://ftp.ncbi.nlm.nih.gov/pub/clinvar/tab_delimited/variant_summary.txt.gz`
+2. **UniProtKB/Swiss-Prot (Reviewed Human Canonical Proteome & Pfam domains):** `https://rest.uniprot.org/`
+3. **UCSC Genome Browser (`hg38` conservation tracks):** `phyloP100way` and `phastCons100way` via `https://api.genome.ucsc.edu/`
 4. **AlphaMissense (hg38 precomputed scores, Zenodo v1):** DOI `10.5281/zenodo.8208688` (`AlphaMissense_hg38.tsv.gz`)
-5. **dbNSFP v4 / gnomAD exome AF via MyVariant.info (`hg38`, accessed 2026-12-21–2026-12-22):** REVEL, CADD Phred, PolyPhen-2 HVAR, SIFT, PrimateAI, gnomAD exome AF (`https://myvariant.info/`)
+5. **dbNSFP v4 / gnomAD exome AF via MyVariant.info (`hg38`):** REVEL, CADD Phred, PolyPhen-2 HVAR, SIFT, PrimateAI, gnomAD exome AF (`https://myvariant.info/`)
 6. **AlphaFold Protein Structure Database v4 (`AF-*-F1-model_v4`):** `https://alphafold.ebi.ac.uk/` (per-residue `pLDDT` and monomeric structures for Foldseek `3Di` extraction)
 7. **ProteinGym v1.3 (`217` total / `96` human DMS substitution assays):** `https://proteingym.org/`
 

@@ -1,146 +1,216 @@
+<div align="center">
+
 # pLM-ClinVarProbe
 
 **Disentangling Evolutionary Signal from Ascertainment Shortcuts in Frozen Protein Language Model Probes for Clinical Missense Variant Classification**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-blue.svg)](https://www.python.org/)
-[![CI](https://img.shields.io/badge/tests-pytest-brightgreen.svg)](.github/workflows/ci.yml)
+[![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB.svg?logo=python&logoColor=white)](https://www.python.org/)
+[![Tests](https://img.shields.io/badge/tests-pytest-2ea44f.svg?logo=pytest&logoColor=white)](.github/workflows/ci.yml)
+[![ACMG/AMP](https://img.shields.io/badge/ACMG%2FAMP-PP3__Strong%20(LR%2B%20%3D%2049.2)-d9534f.svg)](#clinical-utility--key-benchmarks)
+[![Compute](https://img.shields.io/badge/Colab%20T4-31%20min%20(10k%20variants)-F9AB00.svg?logo=googlecolab&logoColor=white)](#google-colab-notebooks)
 
-`pLM-ClinVarProbe` is a strictly anti-leakage benchmarking, interpretability, and ClinGen ACMG/AMP `PP3/BP4` calibration framework for clinical missense variant pathogenicity prediction using frozen protein language models (`ESM-2`, `ProtT5-XL`, and structure-aware `SaProt-650M-AF2`).
+*A strictly anti-leakage, allele-frequency-independent (MAF-free) benchmarking and ClinGen `PP3/BP4` calibration framework for frozen protein language models (`ESM-2`, `ProtT5-XL`, and `SaProt-650M-AF2`).*
+
+[Key Results](#clinical-utility--key-benchmarks) · [Visual Gallery](#visual-results) · [Pipeline](#pipeline-overview) · [Quick Start](#quick-start) · [Colab Notebooks](#google-colab-notebooks) · [Citation](#citation)
+
+</div>
 
 ---
 
-## Overview & Key Scientific Findings
+## Why `pLM-ClinVarProbe`?
 
-- **Live NCBI ClinVar GRCh38 Landscape:** Across `4,295,841` GRCh38 SNVs and `2,575,714` missense SNVs, **`84.33%` (`2,171,984`) are Variants of Uncertain Significance (VUS)** (`89.09%` including `122,840` conflicting interpretations), with `67,079` unambiguous $\ge 2$-star binary variants across `7,357` genes.
-- **Universal Wild-Type Embedding & Length Ascertainment Shortcuts:**
-  - Across matched `ESM-2` scaling laws (`35M → 150M → 650M`, `n = 1,843` UniProt-verified variants, `244` genes), zero-shot masked-marginal LLR improves by **`+0.165` ROC-AUC** (`0.748 → 0.841 → 0.913`), whereas a probe fed *exclusively* mutant-blind wild-type embeddings ($\mathbf{h}_{\text{wt}}$) already reaches `0.919 → 0.925 → 0.938` under Leave-Gene-Out CV.
-  - This $\mathbf{h}_{\text{wt}}$ shortcut generalizes universally across architectures: `ESM-2 650M` (`0.9376`), `ProtT5-XL 3B` (`0.9317`), and `SaProt-650M-AF2` (`0.9300`).
-  - Protein length (`log_seq_len`, $\beta = -1.221$) inflates physicochemical baselines by **`+0.107` AUC** (*p* = `0.0005`) and achieves **`0.6045` LGO-AUC on `102,038` ClinVar synonymous SNVs**, where `ESM-2` masked LLR is identically `0.5000`.
-- **Shortcut-Free Mutation-Centric Signal:**
-  - Stripping all length, positional, wild-type hidden state, and allele-frequency (`MAF`) features, `pLM_mut + Phys_clean + Cons` lifts clean physicochemical + conservation baselines by **`+0.061` AUC** (`0.948` vs. `0.887`, *p* = `0.0005`) and by **`+0.116` AUC** on non-conserved sites (`phyloP < 2`, `n = 495`).
-- **Confirmatory 10,000-Variant Benchmark (`451` Pfam+5-mer Superfamilies, 5 Seeds):**
-  - Strictly MAF-free `pLM-ClinVarProbe` (`pLM_MutClean_LGBM`) achieves **`0.9394 ± 0.0002` ROC-AUC** (`ECE = 0.0180 ± 0.0010`), maintaining **`0.9387`** on the strictly discovery-disjoint subset (`n = 9,526`) and **`0.9310`** on the gene-disjoint subset (`n = 4,256`).
-  - **Dual-Criterion Prospective Benchmark (`LastEvaluated >= 2024` AND `VariationID >= 2,500,000`, `n = 757` post-2023 variants across `150` unseen superfamilies):** **`0.9530` ROC-AUC** (`0.9538` on `n = 709` shared SOTA vs. AlphaMissense `0.9657`, Zero-Shot LLR `0.9395`, and CADD `0.9125`; `0.9522` at `VariationID >= 1,700,000`, `n = 1,278`).
-  - **Within-Gene ROC-AUC (`157` genes with $\ge 3$ P and $\ge 3$ B):** Mean **`0.9576`**, median **`0.9908`** (vs. AlphaMissense `0.9712`, REVEL `0.9671`, CADD `0.9244`, `phyloP` `0.8394`).
-  - **Shared SOTA Intersection (`n = 8,849`):** REVEL `0.9706` (meta-ensemble), AlphaMissense `0.9590`, `ESM-2 650M + Phys_all + Cons (LGBM)` **`0.9459`**, shortcut-free `mut+clean` **`0.9388`**, CADD `0.9126`, PolyPhen-2 `0.9102`, Zero-Shot LLR `0.9040` (PR-AUC **`0.9196`**), SIFT `0.8932`, PrimateAI `0.8475` (`n = 9,658`).
-- **Ultra-Rare Variants & Intrinsically Disordered Regions (IDPs):**
-  - Strictly MAF-free `pLM-ClinVarProbe` outperforms **AlphaMissense** on **ultra-rare (`0 < AF < 1e-4`, `n = 2,499`: `0.9297` vs. `0.9261`)** and **rare (`1e-4 <= AF < 1e-3`, `n = 1,599`: `0.8960` vs. `0.8901`)** gnomAD strata, as well as **disordered regions (`AlphaFold pLDDT < 50`, `n = 167`: `0.9585` vs. `0.9549`)**.
-- **ClinGen ACMG/AMP `PP3/BP4` Calibration & Structure-Aware Routing:**
-  - Under Pejaver et al. (2022) local likelihood ratio thresholds, `pLM-ClinVarProbe` reaches **`PP3_Strong` ($\text{LR}^+ \ge 18.7$, peak `49.7`)** with **`85.6%` actionable clinical yield** and Brier reliability error `0.00073`.
-  - Structure-aware `SaProt-650M-AF2` improves zero-shot discrimination by **`+0.0425` AUC** (`0.9360` vs. `0.8935`) when AlphaFold `3Di` tokens are available (`n = 646`), but drops by **`-0.1657` AUC** (`0.7591` vs. `0.9248`) when absent (`n = 1,197`), motivating confidence-gated structural routing.
-- **Independent ProteinGym v1.3 Human DMS Validation:**
-  - Direct gene-excluded evaluation on `6,758` mutants across `17` human clinical DMS assays yields mean Spearman **`ρ = 0.4729`** vs. zero-shot `ESM-2 650M` (`0.4747`), outperforming zero-shot on `10/17` assays. Across all `96` human DMS assays, `ESM-2 650M` (`ρ = 0.463`) outperforms `ESM-2 3B` (`0.447`), `ESM-2 15B` (`0.437`), `EVE` (`0.457`), and `ESM-1b` (`0.439`).
+In the GRCh38 NCBI ClinVar archive analyzed in this study (`4,295,841` SNVs; `2,575,714` missense SNVs), **`84.33%` (`2,171,984`) of missense variants remain Variants of Uncertain Significance (VUS)** (`89.09%` including `122,840` conflicting interpretations).
+
+Although frozen protein language model (pLM) probes promise lightweight transfer learning, we show that **standard Leave-Gene-Out cross-validation is necessary but insufficient**: mutant-blind wild-type embeddings ($\mathbf{h}_{\text{wt}}$) and protein length (`log_seq_len`) exploit gene-level clinical ascertainment priors across unseen genes and even unseen paralogs.
+
+<table>
+  <thead>
+    <tr>
+      <th align="center">Discovery</th>
+      <th align="center">Shortcut-Free Lift</th>
+      <th align="center">Superfamily CV (10k)</th>
+      <th align="center">Within-Gene AUC</th>
+      <th align="center">Post-2023 Holdout</th>
+      <th align="center">ACMG/AMP Strength</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td align="center"><strong>0.919 → 0.938</strong><br><sub>Mutant-blind <code>h_wt</code> AUC</sub></td>
+      <td align="center"><strong>+0.061 AUC</strong><br><sub><em>p</em> = 0.0005 (<code>phyloP &lt; 2</code>: +0.116)</sub></td>
+      <td align="center"><strong>0.9394 ± 0.0002</strong><br><sub>451 Pfam+5-mer superfamilies</sub></td>
+      <td align="center"><strong>0.9576 mean</strong><br><sub>0.9908 median (157 genes)</sub></td>
+      <td align="center"><strong>0.9530 AUC</strong><br><sub><code>n = 757</code>, 150 unseen superfamilies</sub></td>
+      <td align="center"><strong>PP3_Strong</strong><br><sub>LR<sup>+</sup> = 49.2 (86.5% yield)</sub></td>
+    </tr>
+  </tbody>
+</table>
+
+<p align="center">
+  <img src="results/figures/esm2_scaling_law_35m_150m_650m.png" alt="ESM-2 Scaling Law: Genuine Evolutionary Signal vs. Wild-Type Embedding Shortcuts" width="92%">
+  <br>
+  <sub><b>Matched ESM-2 scaling law (<code>n = 1,843</code>, 244 genes).</b> Genuine zero-shot masked-marginal LLR grows <b>+0.165 ROC-AUC</b> (0.748 → 0.841 → 0.913), whereas mutant-blind <code>h_wt</code> already reaches 0.919 at 35M and saturates by 650M.</sub>
+</p>
+
+---
+
+## Clinical Utility & Key Benchmarks
+
+### Highlights
+- **Universal Wild-Type Shortcut Across Architectures:** Mutant-blind $\mathbf{h}_{\text{wt}}$ achieves `0.9376` (`ESM-2 650M`), `0.9317` (`ProtT5-XL 3B`), and `0.9300` (`SaProt-650M-AF2`) Leave-Gene-Out ROC-AUC.
+- **Negative Controls Prove Ascertainment Confounding:** Protein length + position (`log_seq_len`, `rel_prot_pos`) achieves **`0.6045` LGO-AUC on `102,038` ClinVar synonymous SNVs** (where no amino acid changes; `ESM-2 LLR = 0.5000` identically), and within-gene label permutation still yields `0.725–0.736` pooled AUC.
+- **Matches or Slightly Outperforms AlphaMissense Where It Matters Most:** Strictly MAF-free `pLM-ClinVarProbe` exceeds AlphaMissense on:
+  - **Ultra-rare variants** (`0 < AF < 1e-4`, `n = 2,499`): **`0.9301`** vs. `0.9261`
+  - **Rare variants** (`1e-4 ≤ AF < 1e-3`, `n = 1,599`): **`0.8960`** vs. `0.8901`
+  - **Intrinsically disordered regions** (`AlphaFold pLDDT < 50`, `n = 167`): **`0.9585`** vs. `0.9549`
+- **Structure-Aware Routing Insight (`SaProt-650M-AF2`):** Improves zero-shot discrimination by **`+0.0425` AUC** when AlphaFold `3Di` tokens exist (`n = 646`), but drops by **`-0.1657` AUC** when absent in giant proteins (`n = 1,197`), motivating confidence-gated routing.
+- **Independent ProteinGym v1.3 DMS Validation:** Direct gene-excluded evaluation on `6,758` mutants across `17` human clinical DMS assays preserves **`99.6%`** of zero-shot rank correlation (`ρ = 0.4729` vs. `0.4747`, beating zero-shot on `10/17` assays). Across all `96` human DMS assays, `ESM-2 650M` (`ρ = 0.463`) outperforms `ESM-2 3B` (`0.447`), `ESM-2 15B` (`0.437`), `EVE` (`0.457`), and `ESM-1b` (`0.439`).
+
+### Shared-Intersection SOTA Benchmark (`n = 8,849`, 1,012 Homology Clusters)
+
+| Predictor | `n = 1,650` AUC | `n = 8,849` AUC (95% CI) | `n = 8,849` PR-AUC | Δ vs. AlphaMissense | DeLong *p*-value |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| REVEL (meta-ensemble)\* | 0.9688 | 0.9706 (0.967–0.974) | 0.9693 | +0.0116 | 3.3 × 10⁻¹⁰ |
+| AlphaMissense | 0.9597 | 0.9590 (0.955–0.963) | 0.9615 | 0.0000 | — |
+| **ESM-2 650M + Phys\_all + Cons (LGBM)** | — | **0.9459** (0.942–0.950) | **0.9478** | −0.0130 | 9.5 × 10⁻¹¹ |
+| **ESM-2 650M + Phys\_all + Cons (LogReg)** | **0.9551**† | 0.9455 (0.941–0.950) | 0.9459 | −0.0135 | 1.1 × 10⁻¹⁰ |
+| **ESM-2 650M mut + Phys\_clean + Cons** | 0.9460 | **0.9388** (0.934–0.943) | 0.9408 | −0.0202 | 7.5 × 10⁻²² |
+| CADD (Phred) | 0.9130 | 0.9126 (0.907–0.918) | 0.8981 | −0.0464 | 1.6 × 10⁻⁵⁹ |
+| PolyPhen-2 (HVAR) | 0.9075 | 0.9102 (0.904–0.916) | 0.8987 | −0.0488 | 8.6 × 10⁻⁷⁵ |
+| **ESM-2 650M Zero-Shot LLR** | 0.9130 | 0.9040 (0.897–0.910) | **0.9196** | −0.0550 | 2.9 × 10⁻⁷¹ |
+| SIFT (`1 - score`) | 0.8988 | 0.8932 (0.886–0.900) | 0.8746 | −0.0658 | 5.4 × 10⁻¹⁰⁶ |
+| `Phys_clean + Cons` (no pLM) | 0.8889 | 0.8874 (0.881–0.894) | 0.8806 | −0.0716 | 6.2 × 10⁻¹¹³ |
+
+<sub>\*Supervised meta-ensemble trained on historical clinical databases (potential Type 1 circularity). †Statistically indistinguishable from AlphaMissense on `n = 1,650` (*p* = 0.328) and `n = 1,816` (*p* = 0.634). On the strictly discovery-disjoint subset (`n = 9,526`) and unseen-gene subset (`n = 4,256`), shortcut-free `pLM-ClinVarProbe` achieved `0.9387` and `0.9310` ROC-AUC, respectively.</sub>
+
+---
+
+## Visual Results
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="results/figures/esm2_650m_shortcut_free_audit.png" alt="Shortcut-Free Audit"><br>
+      <sub><b>Shortcut-Free Ablation</b> (<code>n = 1,843</code>, LGO-CV)</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="results/figures/clinvar10k_sota_benchmark.png" alt="Confirmatory 10k SOTA Benchmark"><br>
+      <sub><b>Confirmatory 10k Benchmark</b> (<code>n = 8,849</code>, Homology CV)</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="results/figures/within_gene_auc_boxplot.png" alt="Within-Gene ROC-AUC Boxplot"><br>
+      <sub><b>Within-Gene Discrimination</b> (157 mixed genes)</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="results/figures/clinical_decision_and_pp3.png" alt="Decision Curve Analysis and ClinGen PP3/BP4"><br>
+      <sub><b>Decision Curve &amp; ClinGen <code>PP3/BP4</code> Calibration</b> (<code>n = 9,294</code>)</sub>
+    </td>
+  </tr>
+</table>
+
+---
+
+## Pipeline Overview
+
+```mermaid
+flowchart LR
+    A["NCBI ClinVar GRCh38<br/>(4.3M SNVs → ≥2-star)"] --> B["UniProtKB Verification<br/>& Pfam + 5-mer Clustering"]
+    B --> C["Frozen pLM Extraction<br/>(Colab T4 GPU, fp16)<br/>ESM-2 · ProtT5 · SaProt"]
+    B --> D["Clean Features (CPU)<br/>phyloP100way · Grantham · BLOSUM62"]
+    C --> E["Shortcut-Free Probe<br/>451-Superfamily GroupKFold<br/>Inner-Grouped Platt Scaling"]
+    D --> E
+    E --> F["Clinical Calibration & Validation<br/>ACMG PP3/BP4 · gnomAD · pLDDT<br/>Post-2023 Holdout · ProteinGym DMS"]
+```
+
+---
+
+## Quick Start
+
+### 1. Install
+Requires **Python 3.11+**.
+
+```bash
+git clone https://github.com/MrOnie/pLM-ClinVarProbe.git
+cd pLM-ClinVarProbe
+
+# Core modeling, evaluation, and plotting (CPU)
+pip install -e ".[dev]"
+
+# Optional: include PyTorch + Transformers for local pLM extraction
+pip install -e ".[plm,dev]"
+```
+
+### 2. Run Unit Tests
+```bash
+pytest -v
+```
+
+### 3. Reproduce Benchmarks & Figures
+Pre-extracted frozen embeddings and curated processed tables are included under `data/`, so all downstream evaluations run directly on a standard CPU in a few minutes:
+
+```bash
+python -m plm_probe.run_scaling_and_sota_benchmark   # ESM-2 scaling law & AlphaMissense (n = 1,843)
+python -m plm_probe.run_shortcut_free_audit          # Shortcut-free ablation & paired bootstrap tests
+python -m plm_probe.run_full_sota_suite              # Multi-predictor shared SOTA benchmark
+python -m plm_probe.run_10k_confirmatory             # 10k homology-clustered & temporal evaluation
+python -m plm_probe.run_master_q1_enhancements       # Pfam CV, within-gene, gnomAD, pLDDT, PP3/BP4, SHAP
+python -m plm_probe.run_phase3_eval                  # ProtT5-XL, SaProt-650M & 17 ProteinGym DMS assays
+```
+
+Outputs are written to `results/metrics/` (`.csv` / `.json`) and `results/figures/` (vector TrueType `.pdf` and 300 DPI `.png`). For full data provenance and raw download instructions, see [docs/REPRODUCIBILITY.md](docs/REPRODUCIBILITY.md).
+
+---
+
+## Google Colab Notebooks
+
+All GPU feature extraction is self-contained and runs on a free Google Colab **T4 GPU**:
+
+| Notebook | Cohort / Task | Models | Approx. T4 Time |
+| :--- | :--- | :--- | :---: |
+| [`colab_esm2_650m_and_prott5_extraction.ipynb`](notebooks/colab_esm2_650m_and_prott5_extraction.ipynb) | Discovery (`n = 1,843`) | `ESM-2 650M` (3 passes) | ~9.3 min |
+| [`colab_step2_scaling_35m_150m.ipynb`](notebooks/colab_step2_scaling_35m_150m.ipynb) | Scaling law (`n = 1,843`) | `ESM-2 35M` & `150M` | ~5.3 min |
+| [`colab_scaled_10k_esm2_650m.ipynb`](notebooks/colab_scaled_10k_esm2_650m.ipynb) | Confirmatory (`n = 10,000`) | `ESM-2 650M` (2 passes, checkpointed) | ~31.0 min |
+| [`colab_phase3_prott5_saprot_and_dms.ipynb`](notebooks/colab_phase3_prott5_saprot_and_dms.ipynb) | Cross-architecture & DMS | `ProtT5-XL 3B`, `SaProt-650M-AF2`, 17 DMS | ~25.0 min |
 
 ---
 
 ## Repository Structure
 
 ```text
-transfer-learning-plms/
-├── configs/
-│   └── default_config.yaml                  # Pipeline & hyperparameter configuration
-├── docs/
-│   └── REPRODUCIBILITY.md                   # End-to-end local CPU + Colab GPU guide
-├── notebooks/
-│   ├── colab_esm2_650m_and_prott5_extraction.ipynb  # Discovery ESM-2 650M extraction (n = 1,843)
-│   ├── colab_step2_scaling_35m_150m.ipynb           # Scaling-law ESM-2 35M & 150M (n = 1,843)
-│   ├── colab_scaled_10k_esm2_650m.ipynb             # Confirmatory ESM-2 650M scalars (n = 10,000)
-│   └── colab_phase3_prott5_saprot_and_dms.ipynb     # ProtT5-XL, SaProt-650M-AF2 & 17 DMS assays
+pLM-ClinVarProbe/
+├── configs/default_config.yaml      # Pipeline & hyperparameter defaults
+├── data/                            # Curated processed tables & frozen .npz embeddings
+├── docs/REPRODUCIBILITY.md          # Complete hardware, data source & reproduction guide
+├── notebooks/                       # Self-contained Google Colab T4 GPU notebooks
 ├── results/
-│   ├── figures/                             # Publication-ready vector PDF (TrueType) & PNG figures
-│   └── metrics/                             # Benchmark CSV/JSON tables & bootstrap statistics
-├── src/plm_probe/
-│   ├── data_clinvar.py                      # NCBI ClinVar GRCh38 curation & empirical stats
-│   ├── sequences_uniprot.py                 # Canonical human UniProtKB mapping & WT verification
-│   ├── features_physicochem.py              # Grantham (1974), BLOSUM62 & biophysical descriptors
-│   ├── features_conservation.py             # UCSC hg38 phyloP100way & phastCons100way fetcher
-│   ├── embeddings_esm2.py                   # Frozen ESM-2 extractor with centered sliding window
-│   ├── modeling.py                          # Anti-leakage GroupKFold CV & inner-grouped Platt calibration
-│   ├── evaluation.py                        # ROC/PRC, calibration, few-shot & bootstrap plotting
-│   ├── run_pipeline.py                      # End-to-end CLI entrypoint (`plm-probe`)
-│   ├── run_pilot.py                         # Fast local CPU pilot benchmark
-│   ├── run_shortcut_free_audit.py           # Shortcut-free ablation & paired bootstrap suite
-│   ├── run_scaling_and_sota_benchmark.py    # ESM-2 scaling law & AlphaMissense comparison
-│   ├── run_full_sota_suite.py               # Multi-predictor shared-intersection SOTA benchmark
-│   ├── run_10k_confirmatory.py              # 10,000-variant homology-clustered & temporal evaluation
-│   ├── run_master_q1_enhancements.py        # Pfam superfamilies, within-gene, gnomAD, pLDDT, ACMG & SHAP
-│   └── run_phase3_eval.py                   # Multi-backbone universality & direct 17-assay DMS evaluation
-├── tests/
-│   └── test_plm_probe.py                    # Unit tests for invariants, anti-leakage CV & features
-├── .github/workflows/ci.yml                 # Automated pytest CI workflow
-├── pyproject.toml                           # Package definition & CLI entrypoints
-└── LICENSE                                  # MIT License
+│   ├── figures/                     # Publication-ready vector PDF (TrueType) & PNG figures
+│   └── metrics/                     # Quantitative benchmark CSV/JSON tables & DeLong tests
+├── src/plm_probe/                   # Core Python package (CLI: `plm-probe`)
+├── tests/test_plm_probe.py          # Pytest invariants & anti-leakage CV test suite
+├── .github/workflows/ci.yml         # Automated CI workflow
+├── pyproject.toml                   # Package metadata & dependencies
+└── LICENSE                          # MIT License
 ```
-
----
-
-## Installation
-
-Python 3.11+ is required. Using [`uv`](https://docs.astral.sh/uv/) or standard `pip`:
-
-```bash
-git clone https://github.com/MrOnie/pLM-ClinVarProbe.git
-cd pLM-ClinVarProbe
-
-# Core package (local CPU modeling, evaluation, and plotting)
-pip install -e ".[dev]"
-
-# Optional: include PyTorch + Transformers for local pLM feature extraction
-pip install -e ".[plm,dev]"
-```
-
-Verify the installation with the unit test suite:
-
-```bash
-pytest -v
-```
-
----
-
-## Reproducing the Benchmarks
-
-All heavy GPU feature extraction (`ESM-2`, `ProtT5-XL`, `SaProt-650M-AF2`) is packaged into self-contained Google Colab T4 notebooks under `notebooks/` (requiring ~31 minutes for the full 10,000-variant cohort on a free T4 GPU). All downstream modeling, statistical testing, calibration, and figure generation run on a standard local CPU in minutes.
-
-```bash
-# 1. Discovery scaling law & AlphaMissense benchmark (n = 1,843)
-python -m plm_probe.run_scaling_and_sota_benchmark
-
-# 2. Shortcut-free ablation & paired bootstrap significance tests
-python -m plm_probe.run_shortcut_free_audit
-
-# 3. Full shared-intersection SOTA benchmark (REVEL, AlphaMissense, CADD, PolyPhen-2, SIFT, PrimateAI)
-python -m plm_probe.run_full_sota_suite
-
-# 4. Confirmatory 10,000-variant homology-clustered & temporal holdout benchmark
-python -m plm_probe.run_10k_confirmatory
-
-# 5. Superfamily CV, within-gene AUC, gnomAD, AlphaFold pLDDT, ClinGen PP3/BP4 & TreeSHAP
-python -m plm_probe.run_master_q1_enhancements
-
-# 6. Multi-backbone universality (ESM-2, ProtT5-XL, SaProt) & direct 17-assay ProteinGym DMS
-python -m plm_probe.run_phase3_eval
-```
-
-See [docs/REPRODUCIBILITY.md](docs/REPRODUCIBILITY.md) for detailed hardware requirements, external data download links, and step-by-step instructions.
 
 ---
 
 ## Citation
-
-If you use `pLM-ClinVarProbe` or its benchmarks in your research, please cite:
 
 ```bibtex
 @article{martinez2026plmclinvarprobe,
   author  = {Mart{\'i}nez, Ronie},
   title   = {Disentangling Evolutionary Signal from Ascertainment Shortcuts in Frozen Protein Language Model Probes for Clinical Missense Variant Classification},
   year    = {2026},
+  url     = {https://github.com/MrOnie/pLM-ClinVarProbe},
   note    = {Departamento de Inform{\'a}tica y Ciencias de la Computaci{\'o}n (DICC), Escuela Polit{\'e}cnica Nacional, Quito, Ecuador}
 }
 ```
 
 ---
 
-## License
-
-This project is released under the [MIT License](LICENSE). Copyright (c) 2026 Ronie Martínez.
+<div align="center">
+  <sub>Released under the <a href="LICENSE">MIT License</a> · Copyright © 2026 Ronie Martínez · Escuela Politécnica Nacional, Quito, Ecuador</sub>
+</div>

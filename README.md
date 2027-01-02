@@ -7,7 +7,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB.svg?logo=python&logoColor=white)](https://www.python.org/)
 [![Tests](https://img.shields.io/badge/tests-pytest-2ea44f.svg?logo=pytest&logoColor=white)](.github/workflows/ci.yml)
-[![ACMG/AMP](https://img.shields.io/badge/ACMG%2FAMP-PP3__Strong%20(LR%2B%20%3D%2049.2)-d9534f.svg)](#clinical-utility--key-benchmarks)
+[![ACMG/AMP](https://img.shields.io/badge/ACMG%2FAMP-PP3__Strong%20(LR%2B%20%3D%2048.4)-d9534f.svg)](#clinical-utility--key-benchmarks)
 [![Compute](https://img.shields.io/badge/Colab%20T4-31%20min%20(10k%20variants)-F9AB00.svg?logo=googlecolab&logoColor=white)](#google-colab-notebooks)
 
 *A strictly anti-leakage, allele-frequency-independent (MAF-free) benchmarking and ClinGen `PP3/BP4` calibration framework for frozen protein language models (`ESM-2`, `ProtT5-XL`, and `SaProt-650M-AF2`).*
@@ -40,9 +40,9 @@ Although frozen protein language model (pLM) probes promise lightweight transfer
       <td align="center"><strong>0.919 → 0.938</strong><br><sub>Mutant-blind <code>h_wt</code> AUC</sub></td>
       <td align="center"><strong>+0.061 AUC</strong><br><sub><em>p</em> = 0.0005 (<code>phyloP &lt; 2</code>: +0.116)</sub></td>
       <td align="center"><strong>0.9394 ± 0.0002</strong><br><sub>451 Pfam+5-mer superfamilies</sub></td>
-      <td align="center"><strong>0.9576 mean</strong><br><sub>0.9908 median (157 genes)</sub></td>
-      <td align="center"><strong>0.9530 AUC</strong><br><sub><code>n = 757</code>, 150 unseen superfamilies</sub></td>
-      <td align="center"><strong>PP3_Strong</strong><br><sub>LR<sup>+</sup> = 49.2 (86.5% yield)</sub></td>
+      <td align="center"><strong>0.9583 mean</strong><br><sub>0.9907 median (157 genes)</sub></td>
+      <td align="center"><strong>0.9524 AUC</strong><br><sub><code>n = 757</code>, 150 unseen superfamilies</sub></td>
+      <td align="center"><strong>PP3_Strong</strong><br><sub>LR<sup>+</sup> = 48.4 (86.9% yield)</sub></td>
     </tr>
   </tbody>
 </table>
@@ -61,10 +61,10 @@ Although frozen protein language model (pLM) probes promise lightweight transfer
 - **Universal Wild-Type Shortcut Across Architectures:** Mutant-blind $\mathbf{h}_{\text{wt}}$ achieves `0.9376` (`ESM-2 650M`), `0.9317` (`ProtT5-XL 3B`), and `0.9300` (`SaProt-650M-AF2`) Leave-Gene-Out ROC-AUC.
 - **Negative Controls Prove Ascertainment Confounding:** Protein length + position (`log_seq_len`, `rel_prot_pos`) achieves **`0.6045` LGO-AUC on `102,038` ClinVar synonymous SNVs** (where no amino acid changes; `ESM-2 LLR = 0.5000` identically), and within-gene label permutation still yields `0.725–0.736` pooled AUC.
 - **Matches or Slightly Outperforms AlphaMissense Where It Matters Most:** Strictly MAF-free `pLM-ClinVarProbe` exceeds AlphaMissense on:
-  - **Ultra-rare variants** (`0 < AF < 1e-4`, `n = 2,499`): **`0.9301`** vs. `0.9261`
-  - **Rare variants** (`1e-4 ≤ AF < 1e-3`, `n = 1,599`): **`0.8960`** vs. `0.8901`
+  - **Ultra-rare variants** (`0 < AF < 1e-4`, `n = 2,499`): **`0.9296`** vs. `0.9261`
+  - **Rare variants** (`1e-4 ≤ AF < 1e-3`, `n = 1,599`): **`0.8934`** vs. `0.8901`
   - **Intrinsically disordered regions** (`AlphaFold pLDDT < 50`, `n = 167`): **`0.9585`** vs. `0.9549`
-- **Structure-Aware Routing Insight (`SaProt-650M-AF2`):** Improves zero-shot discrimination by **`+0.0425` AUC** when AlphaFold `3Di` tokens exist (`n = 646`), but drops by **`-0.1657` AUC** when absent in giant proteins (`n = 1,197`), motivating confidence-gated routing.
+- **Validated Confidence-Gated 3Di Structural Router (`ESM-2 650M + 1[has_3di]·SaProt-650M`):** `SaProt-650M-AF2` improves zero-shot discrimination by **`+0.0425` AUC** when AlphaFold `3Di` tokens exist (`n = 646`), but drops by **`-0.1657` AUC** when absent in giant proteins (`n = 1,197`). Gating `SaProt-650M` mutation scalars by `has_3di` boosts strictly shortcut-free LGO-CV to **`0.9542`** (`p = 3.0 × 10⁻⁶`) and matches AlphaMissense on `n = 1,816` (**`0.9561` vs. `0.9606`**, paired DeLong *p* = `0.283`; **`0.9477` vs. `0.9443`** inside structured `3Di` proteins) with **zero** wild-type, length, positional, or MAF shortcuts.
 - **Independent ProteinGym v1.3 DMS Validation:** Direct gene-excluded evaluation on `6,758` mutants across `17` human clinical DMS assays preserves **`99.6%`** of zero-shot rank correlation (`ρ = 0.4729` vs. `0.4747`, beating zero-shot on `10/17` assays). Across all `96` human DMS assays, `ESM-2 650M` (`ρ = 0.463`) outperforms `ESM-2 3B` (`0.447`), `ESM-2 15B` (`0.437`), `EVE` (`0.457`), and `ESM-1b` (`0.439`).
 
 ### Shared-Intersection SOTA Benchmark (`n = 8,849`, 1,012 Homology Clusters)
@@ -73,16 +73,16 @@ Although frozen protein language model (pLM) probes promise lightweight transfer
 | :--- | :---: | :---: | :---: | :---: | :---: |
 | REVEL (meta-ensemble)\* | 0.9688 | 0.9706 (0.967–0.974) | 0.9693 | +0.0116 | 3.3 × 10⁻¹⁰ |
 | AlphaMissense | 0.9597 | 0.9590 (0.955–0.963) | 0.9615 | 0.0000 | — |
-| **ESM-2 650M + Phys\_all + Cons (LGBM)** | — | **0.9459** (0.942–0.950) | **0.9478** | −0.0130 | 9.5 × 10⁻¹¹ |
+| **ESM-2 650M + Phys\_all + Cons (LGBM)** | — | **0.9456** (0.941–0.950) | **0.9473** | −0.0133 | 9.5 × 10⁻¹¹ |
 | **ESM-2 650M + Phys\_all + Cons (LogReg)** | **0.9551**† | 0.9455 (0.941–0.950) | 0.9459 | −0.0135 | 1.1 × 10⁻¹⁰ |
 | **ESM-2 650M mut + Phys\_clean + Cons** | 0.9460 | **0.9388** (0.934–0.943) | 0.9408 | −0.0202 | 7.5 × 10⁻²² |
 | CADD (Phred) | 0.9130 | 0.9126 (0.907–0.918) | 0.8981 | −0.0464 | 1.6 × 10⁻⁵⁹ |
-| PolyPhen-2 (HVAR) | 0.9075 | 0.9102 (0.904–0.916) | 0.8987 | −0.0488 | 8.6 × 10⁻⁷⁵ |
+| PolyPhen-2 (HVAR) | 0.9075 | 0.9102 (0.904–0.916) | 0.8987 | −0.0488 | 8.3 × 10⁻⁷⁵ |
 | **ESM-2 650M Zero-Shot LLR** | 0.9130 | 0.9040 (0.897–0.910) | **0.9196** | −0.0550 | 2.9 × 10⁻⁷¹ |
 | SIFT (`1 - score`) | 0.8988 | 0.8932 (0.886–0.900) | 0.8746 | −0.0658 | 5.4 × 10⁻¹⁰⁶ |
 | `Phys_clean + Cons` (no pLM) | 0.8889 | 0.8874 (0.881–0.894) | 0.8806 | −0.0716 | 6.2 × 10⁻¹¹³ |
 
-<sub>\*Supervised meta-ensemble trained on historical clinical databases (potential Type 1 circularity). †Statistically indistinguishable from AlphaMissense on `n = 1,650` (*p* = 0.328) and `n = 1,816` (*p* = 0.634). On the strictly discovery-disjoint subset (`n = 9,526`) and unseen-gene subset (`n = 4,256`), shortcut-free `pLM-ClinVarProbe` achieved `0.9387` and `0.9310` ROC-AUC, respectively.</sub>
+<sub>\*Supervised meta-ensemble trained on historical clinical databases (potential Type 1 circularity). †Statistically indistinguishable from AlphaMissense on `n = 1,650` (*p* = 0.328) and `n = 1,816` (*p* = 0.634; 100% shortcut-free 3Di-gated router: `0.9561` vs. `0.9606`, *p* = 0.283). On the strictly discovery-disjoint subset (`n = 9,526`) and unseen-gene subset (`n = 4,256`), shortcut-free `pLM-ClinVarProbe` achieved `0.9385` and `0.9307` ROC-AUC, respectively.</sub>
 
 ---
 
@@ -157,10 +157,17 @@ python -m plm_probe.run_shortcut_free_audit          # Shortcut-free ablation & 
 python -m plm_probe.run_full_sota_suite              # Multi-predictor shared SOTA benchmark
 python -m plm_probe.run_10k_confirmatory             # 10k homology-clustered & temporal evaluation
 python -m plm_probe.run_master_q1_enhancements       # Pfam CV, within-gene, gnomAD, pLDDT, PP3/BP4, SHAP
-python -m plm_probe.run_phase3_eval                  # ProtT5-XL, SaProt-650M & 17 ProteinGym DMS assays
+python -m plm_probe.run_phase3_eval                  # ProtT5-XL, SaProt-650M, 3Di router & 17 DMS assays
 ```
 
 Outputs are written to `results/metrics/` (`.csv` / `.json`) and `results/figures/` (vector TrueType `.pdf` and 300 DPI `.png`). For full data provenance and raw download instructions, see [docs/REPRODUCIBILITY.md](docs/REPRODUCIBILITY.md).
+
+### 4. Score Custom Variants with ACMG/AMP `PP3/BP4` Evidence Tiers
+Given a CSV containing `wt_aa`, `mut_aa`, `llr_masked`, `llr_wt`, `prob_mut_masked`, `phyloP100way`, and `phastCons100way`, assign calibrated pathogenicity probabilities and ClinGen `PP3/BP4` tiers via the CLI:
+
+```bash
+plm-probe --stage predict-acmg --input-csv my_variants.csv --output-csv my_variants_acmg.csv
+```
 
 ---
 

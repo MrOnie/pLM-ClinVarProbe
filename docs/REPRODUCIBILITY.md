@@ -74,19 +74,30 @@ python -m plm_probe.run_phase3_eval
 ```
 
 All scripts write:
-- Quantitative tables (`CSV` and `JSON`) to `results/metrics/`
+- Quantitative tables (`CSV` and `JSON`, including exact analytical DeLong tests via `plm_probe.stats_delong` and operational ACMG/AMP `PP3/BP4` tier breakdowns via `plm_probe.clinical_inference`) to `results/metrics/`
 - Publication-ready vector figures (`PDF` with embedded TrueType fonts, `pdf.fonttype = 42`, plus 300 DPI `PNG`) to `results/figures/`
+
+### Step C — Operational ACMG/AMP `PP3/BP4` Variant Scoring CLI
+To train the shortcut-free 10k superfamily-calibrated LightGBM probe and annotate an external CSV of missense variants (`wt_aa`, `mut_aa`, `llr_masked`, `llr_wt`, `prob_mut_masked`, `phyloP100way`, `phastCons100way`) with calibrated pathogenicity probabilities and ClinGen SVI `PP3/BP4` tiers (`PP3_Strong`, `PP3_Moderate`, `PP3_Supporting`, `Indeterminate`, `BP4_Supporting`, `BP4_Moderate`):
+
+```bash
+plm-probe --stage predict-acmg --input-csv input_variants.csv --output-csv scored_variants.csv
+```
 
 ---
 
 ## 5. Automated Verification
 
-The unit test suite in `tests/test_plm_probe.py` verifies:
+The 10-test unit suite in `tests/test_plm_probe.py` verifies:
 - Published Grantham (1974) amino acid distance reference values
 - Centered sliding-window cropping invariants for proteins $> 1{,}022$ residues
 - Strict canonical UniProtKB wild-type residue verification
 - Zero gene leakage in outer `GroupKFold` splits and inner grouped Platt calibration
 - Physicochemical feature matrix finiteness and dimensionality
+- Exact analytical paired DeLong ROC-AUC variance and $p$-value invariants (`stats_delong.py`)
+- Order-invariant (`PYTHONHASHSEED`-independent) Pfam + 5-mer superfamily clustering
+- Monotonic ClinGen ACMG/AMP `PP3/BP4` tier assignment and operational empirical $\text{LR}^+$ summaries
+- Anti-shortcut / MAF column validation and confidence-gated `3Di` structural routing (`gate_3di_scalars`)
 
 ```bash
 pytest -v

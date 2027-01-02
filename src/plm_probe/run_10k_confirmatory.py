@@ -27,6 +27,7 @@ from sklearn.metrics import average_precision_score, precision_recall_curve, roc
 
 from plm_probe.modeling import bootstrap_ci, compute_metrics, run_grouped_cv
 from plm_probe.run_shortcut_free_audit import paired_bootstrap_auc_diff
+from plm_probe.stats_delong import delong_paired_test
 
 plt.rcParams.update({"font.size": 10, "savefig.dpi": 300, "savefig.bbox": "tight", "pdf.fonttype": 42, "ps.fonttype": 42})
 
@@ -68,8 +69,8 @@ def main() -> None:
     prob_wt = emb["prob_wt_masked"].reshape(-1, 1).astype(np.float32)
     prob_mut = emb["prob_mut_masked"].reshape(-1, 1).astype(np.float32)
 
-    plm_all = np.hstack([llr_masked, llr_wt, entropy_wt, prob_wt, prob_mut])
     plm_mut = np.hstack([llr_masked, llr_wt, prob_mut])
+    plm_all = np.hstack([plm_mut, entropy_wt, prob_wt])
     X_phys_all = df[phys_all].to_numpy(dtype=np.float32)
     X_phys_clean = df[phys_clean].to_numpy(dtype=np.float32)
     X_cons = df[cons_cols].to_numpy(dtype=np.float32) if cons_cols else np.zeros((len(df), 0), dtype=np.float32)
@@ -181,17 +182,30 @@ def main() -> None:
     }
 
     sota_rows = []
+    delong_rows = []
+    am_ref = scores["AlphaMissense (DeepMind)"]
     for name, sc in scores.items():
         auc = float(roc_auc_score(ym, sc))
         ap = float(average_precision_score(ym, sc))
         ci_lo, ci_hi = bootstrap_ci(ym, sc, roc_auc_score, n_resamples=1000, seed=seed)
-        pb = paired_bootstrap_auc_diff(ym, sc, scores["AlphaMissense (DeepMind)"], n_resamples=1000, seed=seed)
+        pb = paired_bootstrap_auc_diff(ym, sc, am_ref, n_resamples=1000, seed=seed)
+        dl = delong_paired_test(ym, sc, am_ref)
         sota_rows.append({
             "method": name, "n": n_c, "roc_auc": auc, "ci_lo": ci_lo, "ci_hi": ci_hi,
             "pr_auc": ap, "delta_vs_AM": pb["delta_auc"], "p_vs_AM": pb["p_value"],
+            "delong_z": dl["z_score"], "delong_p_exact": dl["p_value"],
         })
+        if name != "AlphaMissense (DeepMind)":
+            delong_rows.append({
+                "method": name,
+                "auc": auc,
+                "delta_vs_AM": dl["delta_auc"],
+                "delong_z": dl["z_score"],
+                "delong_p_exact": dl["p_value"],
+            })
     sota_df = pd.DataFrame(sota_rows).sort_values("roc_auc", ascending=False).reset_index(drop=True)
     sota_df.to_csv(met_dir / "clinvar10k_sota_benchmark_shared.csv", index=False)
+    pd.DataFrame(delong_rows).sort_values("auc", ascending=False).to_csv(met_dir / "clinvar10k_delong_exact_pvalues.csv", index=False)
     print(sota_df.to_string(index=False))
 
     # Pairwise PrimateAI

@@ -1,5 +1,5 @@
 {
-  "within_gene_permuted_labels_mut_clean_auc": 0.73587744,
+  "within_gene_permuted_labels_mut_clean_auc": 0.73584852,
   "within_gene_permuted_labels_zs_llr_auc": 0.72523498,
   "synonymous_clinvar_control": {
     "n_synonymous_verified_genes": 102038,

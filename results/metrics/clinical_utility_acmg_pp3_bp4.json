@@ -1,25 +1,25 @@
 {
   "n_evaluated": 9294,
   "brier_decomposition_pLM_MutClean_LGBM": {
-    "brier": 0.09671414562049216,
-    "reliability": 0.0008100356329278521,
-    "resolution": 0.1534170503504293,
+    "brier": 0.0966552558678262,
+    "reliability": 0.0006264902932881105,
+    "resolution": 0.1531003699993105,
     "uncertainty": 0.2499998958073286
   },
-  "pLM_MutClean_sens_at_95spec": 0.7129032258064516,
-  "pLM_MutClean_sens_at_99spec": 0.3965591397849462,
+  "pLM_MutClean_sens_at_95spec": 0.7215053763440861,
+  "pLM_MutClean_sens_at_99spec": 0.40881720430107527,
   "AlphaMissense_sens_at_95spec": 0.8053763440860215,
   "AlphaMissense_sens_at_99spec": 0.5423655913978495,
   "clingen_PP3_BP4_pLM_MutClean": {
-    "PP3_Supporting_LR2.08": 0.7088570014058955,
-    "PP3_Moderate_LR4.33": 0.8257548991015372,
-    "PP3_Strong_LR18.7": 0.9476271754225254,
-    "BP4_Supporting_LR0.48": 0.38552239075837597,
-    "BP4_Moderate_LR0.23": 0.2959835755021398,
-    "max_achieved_LR": 49.20868401913605,
-    "min_achieved_LR": 0.012593308624359109,
-    "pct_reaching_PP3_Sup": 42.7,
-    "pct_reaching_BP4_Sup": 43.8
+    "PP3_Supporting_LR2.08": 0.7134952521801257,
+    "PP3_Moderate_LR4.33": 0.8128694191477016,
+    "PP3_Strong_LR18.7": 0.9519932529023081,
+    "BP4_Supporting_LR0.48": 0.3979822720580718,
+    "BP4_Moderate_LR0.23": 0.24146795908413957,
+    "max_achieved_LR": 48.4021730017569,
+    "min_achieved_LR": 0.013577231540032021,
+    "pct_reaching_PP3_Sup": 42.5,
+    "pct_reaching_BP4_Sup": 44.4
   },
   "clingen_PP3_BP4_AlphaMissense": {
     "PP3_Supporting_LR2.08": 0.5424917293233082,

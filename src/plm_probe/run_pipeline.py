@@ -11,6 +11,7 @@ import pandas as pd
 import yaml
 from sklearn.metrics import roc_auc_score
 
+from plm_probe.clinical_inference import ClinGenThresholds, assign_acmg_pp3_bp4_tier
 from plm_probe.data_clinvar import curate_clinvar, download_clinvar
 from plm_probe.embeddings_esm2 import extract_esm2_features
 from plm_probe.evaluation import (
@@ -247,12 +248,77 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="pLM-ClinVarProbe pipeline runner")
     parser.add_argument("--config", type=Path, default=Path("configs/default_config.yaml"))
     parser.add_argument("--root", type=Path, default=Path("."))
-    parser.add_argument("--stage", choices=["data", "features", "embed", "eval", "all"], default="all")
+    parser.add_argument("--stage", choices=["data", "features", "embed", "eval", "predict-acmg", "all"], default="all")
     parser.add_argument("--device", default="cpu")
     parser.add_argument("--skip-ucsc", action="store_true")
     parser.add_argument("--embeddings-path", type=Path, default=None)
     parser.add_argument("--tag", default="esm2_35m")
+    parser.add_argument("--input-csv", type=Path, default=None, help="CSV/TSV with prob_pathogenic column for ACMG PP3/BP4 tier annotation")
+    parser.add_argument("--output-csv", type=Path, default=None, help="Destination CSV path for annotated ACMG PP3/BP4 predictions")
     args = parser.parse_args()
+
+    if args.stage == "predict-acmg":
+        if args.input_csv is None or args.output_csv is None:
+            raise ValueError("--stage predict-acmg requires both --input-csv and --output-csv.")
+        in_df = pd.read_csv(args.input_csv)
+        root = args.root.resolve()
+        if "prob_pathogenic" not in in_df.columns:
+            req_cols = {"wt_aa", "mut_aa", "llr_masked", "llr_wt", "prob_mut_masked", "phyloP100way", "phastCons100way"}
+            missing = sorted(req_cols - set(in_df.columns))
+            if missing:
+                raise ValueError(
+                    "Input CSV must provide either 'prob_pathogenic' or raw shortcut-free features "
+                    f"(missing: {missing})."
+                )
+            from sklearn.calibration import CalibratedClassifierCV
+            from sklearn.model_selection import GroupKFold
+
+            from plm_probe.clinical_inference import validate_shortcut_free_columns
+            from plm_probe.modeling import make_estimator
+
+            tr_df = pd.read_parquet(root / "data/processed/clinvar_10k_verified_homology.parquet")
+            mv_df = pd.read_parquet(root / "data/external/myvariant_dbnsfp_10k.parquet")
+            emb10 = dict(np.load(root / "data/embeddings/esm2_650m_10k_embeddings.npz", allow_pickle=True))
+            tr_df = tr_df.merge(mv_df[["variant_id", "phyloP100way", "phastCons100way"]], on="variant_id", how="left")
+            col_meta = json.loads((root / "data/processed/feature_columns.json").read_text(encoding="utf-8"))
+            phys_clean = [c for c in col_meta["phys_cols"] if c not in {"log_seq_len", "rel_prot_pos"}]
+            cons_cols = ["phyloP100way", "phastCons100way"]
+            feat_names = ["llr_masked", "llr_wt", "prob_mut_masked"] + phys_clean + cons_cols
+            validate_shortcut_free_columns(feat_names)
+
+            X_tr = np.hstack([
+                emb10["llr_masked"].reshape(-1, 1).astype(np.float32),
+                emb10["llr_wt"].reshape(-1, 1).astype(np.float32),
+                emb10["prob_mut_masked"].reshape(-1, 1).astype(np.float32),
+                tr_df[phys_clean].to_numpy(dtype=np.float32),
+                tr_df[cons_cols].to_numpy(dtype=np.float32),
+            ])
+            y_tr = tr_df["label"].to_numpy(dtype=int)
+            grp_tr = tr_df["homology_cluster"].to_numpy()
+
+            tmp_in = in_df.copy()
+            if "prot_pos" not in tmp_in.columns:
+                tmp_in["prot_pos"] = 1
+            if "seq_len" not in tmp_in.columns:
+                tmp_in["seq_len"] = 500
+            phys_in = compute_physicochemical_features(tmp_in)[phys_clean]
+            X_in = np.hstack([
+                in_df[["llr_masked", "llr_wt", "prob_mut_masked"]].to_numpy(dtype=np.float32),
+                phys_in.to_numpy(dtype=np.float32),
+                in_df[cons_cols].to_numpy(dtype=np.float32),
+            ])
+
+            base_est = make_estimator("lgbm", use_pca=False, seed=42)
+            inner_splits = list(GroupKFold(n_splits=3).split(X_tr, y_tr, grp_tr))
+            cal_est = CalibratedClassifierCV(estimator=base_est, method="sigmoid", cv=inner_splits)
+            cal_est.fit(X_tr, y_tr)
+            in_df["prob_pathogenic"] = np.round(cal_est.predict_proba(X_in)[:, 1], 6)
+
+        in_df["acmg_pp3_bp4_tier"] = assign_acmg_pp3_bp4_tier(in_df["prob_pathogenic"].to_numpy(), ClinGenThresholds())
+        args.output_csv.parent.mkdir(parents=True, exist_ok=True)
+        in_df.to_csv(args.output_csv, index=False)
+        print(f"[ACMG] Saved ClinGen PP3/BP4 tier annotations ({len(in_df):,} variants) to {args.output_csv}")
+        return
 
     cfg = load_config(args.config)
     root = args.root.resolve()

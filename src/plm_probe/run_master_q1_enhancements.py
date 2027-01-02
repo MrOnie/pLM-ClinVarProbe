@@ -18,6 +18,7 @@ from __future__ import annotations
 import json
 import re
 import time
+import warnings
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -28,7 +29,6 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import requests
-import shap
 from lightgbm import LGBMClassifier
 from scipy.ndimage import gaussian_filter1d
 from sklearn.calibration import CalibratedClassifierCV
@@ -39,6 +39,7 @@ from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 from tqdm import tqdm
 
+from plm_probe.clinical_inference import ClinGenThresholds, summarize_acmg_tiers
 from plm_probe.modeling import compute_metrics, make_estimator, run_grouped_cv
 
 plt.rcParams.update({"font.size": 10, "savefig.dpi": 300, "savefig.bbox": "tight", "pdf.fonttype": 42, "ps.fonttype": 42})
@@ -106,16 +107,20 @@ def build_pfam_kmer_superfamilies(df: pd.DataFrame, pfam_map: dict[str, set[str]
     def union(a: int, b: int) -> None:
         ra, rb = find(a), find(b)
         if ra != rb:
-            parent[ra] = rb
+            # Always attach larger root to smaller root so cluster IDs are 100% order-invariant
+            if ra > rb:
+                ra, rb = rb, ra
+            parent[rb] = ra
 
-    # Edge type 1: Any shared Pfam domain (excludes generic InterPro repeats if overly promiscuous >40 genes)
+    # Edge type 1: Any shared Pfam domain (excludes generic InterPro repeats if overly promiscuous >60 genes)
     dom_to_genes: dict[str, list[int]] = {}
     for idx, row in enumerate(uniq.itertuples(index=False)):
-        for dom in pfam_map.get(row.uniprot_id, set()):
+        for dom in sorted(pfam_map.get(row.uniprot_id, set())):
             if dom.startswith("Pfam:"):
                 dom_to_genes.setdefault(dom, []).append(idx)
     pfam_edges = 0
-    for dom, gl in dom_to_genes.items():
+    for dom in sorted(dom_to_genes):
+        gl = dom_to_genes[dom]
         if 1 < len(gl) <= 60:
             for j in range(1, len(gl)):
                 union(gl[0], gl[j])
@@ -125,7 +130,7 @@ def build_pfam_kmer_superfamilies(df: pd.DataFrame, pfam_map: dict[str, set[str]
     ksets = [set(s[i : i + 5] for i in range(max(0, len(s) - 4))) for s in uniq["sequence"].tolist()]
     inv: dict[str, list[int]] = {}
     for gi, ks in enumerate(ksets):
-        for km in ks:
+        for km in sorted(ks):
             inv.setdefault(km, []).append(gi)
     pair_hits = Counter()
     for km, gl in inv.items():
@@ -624,12 +629,16 @@ def main() -> None:
     print(json.dumps(neg_ctrl, indent=2))
 
     # TreeSHAP on LightGBM (shortcut-free feature names)
+    import shap
+
     feat_names = ["llr_masked", "llr_wt", "prob_mut_masked"] + phys_clean + cons_cols
     X_imp = SimpleImputer(strategy="median").fit_transform(X10_mut_clean)
     lgb_full = LGBMClassifier(n_estimators=250, learning_rate=0.05, num_leaves=15, max_depth=4, min_child_samples=20, reg_alpha=1.0, reg_lambda=2.0, random_state=42, verbose=-1)
     lgb_full.fit(X_imp, y10)
     explainer = shap.TreeExplainer(lgb_full)
-    sv = explainer.shap_values(X_imp)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", UserWarning)
+        sv = explainer.shap_values(X_imp)
     if isinstance(sv, list):
         sv = sv[1]
     mean_abs_shap = np.mean(np.abs(sv), axis=0)
@@ -666,6 +675,24 @@ def main() -> None:
     (met_dir / "clinical_utility_acmg_pp3_bp4.json").write_text(json.dumps(clin_table, indent=2), encoding="utf-8")
     print("\n=== 7. Clinical Utility & ClinGen ACMG/AMP PP3/BP4 Calibration ===")
     print(json.dumps(clin_table, indent=2))
+
+    # Operational ClinGen ACMG/AMP Evidence Tier Table (full cohort n=9,294 AND clinically rare AF<1e-3 n=7,463)
+    cg_thresh = ClinGenThresholds(
+        pp3_supporting=float(lr_mine["PP3_Supporting_LR2.08"]),
+        pp3_moderate=float(lr_mine["PP3_Moderate_LR4.33"]),
+        pp3_strong=float(lr_mine["PP3_Strong_LR18.7"]),
+        bp4_supporting=float(lr_mine["BP4_Supporting_LR0.48"]),
+        bp4_moderate=float(lr_mine["BP4_Moderate_LR0.23"]),
+    )
+    tier_full = summarize_acmg_tiers(yc, oof10_mut_lgbm_sf[m_am], thresholds=cg_thresh)
+    tier_full.insert(0, "cohort_scope", f"All shared ClinVar-10k (n={int(m_am.sum()):,})")
+    m_rare_clin = m_am & (df10["gnomad_exome_af"].isna() | (df10["gnomad_exome_af"] < 1e-3)).to_numpy()
+    tier_rare = summarize_acmg_tiers(y10[m_rare_clin], oof10_mut_lgbm_sf[m_rare_clin], thresholds=cg_thresh)
+    tier_rare.insert(0, "cohort_scope", f"Clinically rare / absent AF<1e-3 (n={int(m_rare_clin.sum()):,})")
+    tier_op_df = pd.concat([tier_full, tier_rare], ignore_index=True)
+    tier_op_df.to_csv(met_dir / "clingen_acmg_tier_operational_table.csv", index=False)
+    print("\n=== 7B. Operational ClinGen ACMG/AMP PP3/BP4 Tier Lookup Table ===")
+    print(tier_op_df.to_string(index=False))
 
     # Multi-panel Figure: Decision Curve (Left) + ClinGen Local LR+ Curve (Right)
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12.2, 4.9))

@@ -19,7 +19,9 @@ import pandas as pd
 from scipy.stats import spearmanr
 from sklearn.metrics import roc_auc_score
 
-from plm_probe.modeling import compute_metrics, make_estimator, run_grouped_cv
+from plm_probe.clinical_inference import gate_3di_scalars
+from plm_probe.modeling import compute_metrics, make_estimator, make_gene_family_groups, run_grouped_cv
+from plm_probe.stats_delong import delong_paired_test
 
 plt.rcParams.update({"font.size": 10, "savefig.dpi": 300, "savefig.bbox": "tight", "pdf.fonttype": 42, "ps.fonttype": 42})
 
@@ -118,6 +120,88 @@ def main() -> None:
         fig.savefig(fig_dir / "phase3_multibackbone_universality.png")
         fig.savefig(fig_dir / "phase3_multibackbone_universality.pdf")
         plt.close(fig)
+
+    # 1B. Confidence-Gated 3Di Structural Router (ESM-2 650M + 1[has_3di]*SaProt-650M)
+    esm_path = emb_dir / "esm2_650m_embeddings.npz"
+    sap_path = emb_dir / "saprot_650m_1843_embeddings.npz"
+    am18_path = root / "data/external/alphamissense_matched_1843.parquet"
+    if esm_path.exists() and sap_path.exists() and am18_path.exists():
+        e_esm = dict(np.load(esm_path, allow_pickle=True))
+        e_sap = dict(np.load(sap_path, allow_pickle=True))
+        am18 = pd.read_parquet(am18_path)
+        df18_am = df18.merge(am18[["variant_id", "am_score"]], on="variant_id", how="left")
+        y18 = df18_am["label"].to_numpy(dtype=int)
+        g18 = df18_am["GeneSymbol"].to_numpy()
+        f18 = make_gene_family_groups(df18_am["GeneSymbol"]).to_numpy()
+        h3 = e_sap["has_3di"].astype(np.float32)
+        h3b = h3.astype(bool)
+
+        # Unsupervised z-scored Zero-Shot 3Di-gated router (zero clinical labels used)
+        zs_esm = -e_esm["llr_masked"].astype(np.float64)
+        zs_sap = -e_sap["llr_masked"].astype(np.float64)
+        zs_esm_z = (zs_esm - zs_esm.mean()) / zs_esm.std()
+        zs_sap_z = (zs_sap[h3b] - zs_sap[h3b].mean()) / zs_sap[h3b].std()
+        zs_routed_blend = zs_esm_z.copy()
+        zs_routed_blend[h3b] = 0.65 * zs_sap_z + 0.35 * zs_esm_z[h3b]
+
+        # Strictly shortcut-free supervised 3Di-gated probe (zero h_wt, zero length/pos, zero MAF)
+        esm_mut3 = np.hstack([
+            e_esm["llr_masked"].reshape(-1, 1),
+            e_esm["llr_wt"].reshape(-1, 1),
+            e_esm["prob_mut_masked"].reshape(-1, 1),
+        ]).astype(np.float32)
+        sap_mut3_raw = np.hstack([
+            e_sap["llr_masked"].reshape(-1, 1),
+            e_sap["llr_wt"].reshape(-1, 1),
+            e_sap["prob_mut_masked"].reshape(-1, 1),
+        ]).astype(np.float32)
+        sap_mut3_gated = gate_3di_scalars(sap_mut3_raw, h3)
+        Xp18 = df18_am[phys_clean].to_numpy(dtype=np.float32)
+        Xc18 = df18_am[cons_cols].to_numpy(dtype=np.float32)
+
+        X_esm_clean = np.hstack([esm_mut3, Xp18, Xc18])
+        X_router_clean = np.hstack([esm_mut3, sap_mut3_gated, Xp18, Xc18])
+
+        oof_esm_lr, _ = run_grouped_cv(X_esm_clean, y18, g18, model_kind="logistic_l2", n_splits=5, seed=42)
+        oof_rt_lr, _ = run_grouped_cv(X_router_clean, y18, g18, model_kind="logistic_l2", n_splits=5, seed=42)
+        oof_rt_lgb, _ = run_grouped_cv(X_router_clean, y18, g18, model_kind="lgbm", n_splits=5, seed=42, calibrate=True)
+        oof_rt_fam, _ = run_grouped_cv(X_router_clean, y18, f18, model_kind="logistic_l2", n_splits=5, seed=42)
+
+        m_am = df18_am["am_score"].notna().to_numpy()
+        am_sc = df18_am["am_score"].to_numpy(dtype=np.float64)
+        dl_all_lr = delong_paired_test(y18[m_am], oof_rt_lr[m_am], am_sc[m_am])
+        dl_all_lgb = delong_paired_test(y18[m_am], oof_rt_lgb[m_am], am_sc[m_am])
+        dl_vs_esm = delong_paired_test(y18, oof_rt_lr, oof_esm_lr)
+        m_3di = m_am & h3b
+        dl_3di_lr = delong_paired_test(y18[m_3di], oof_rt_lr[m_3di], am_sc[m_3di])
+        dl_3di_lgb = delong_paired_test(y18[m_3di], oof_rt_lgb[m_3di], am_sc[m_3di])
+
+        router_summary = {
+            "n_total": int(len(y18)),
+            "n_has_3di": int(h3b.sum()),
+            "n_no_3di": int((~h3b).sum()),
+            "zeroshot_esm2_650m_auc": float(roc_auc_score(y18, zs_esm)),
+            "zeroshot_saprot_650m_auc": float(roc_auc_score(y18, zs_sap)),
+            "zeroshot_saprot_on_3di_auc": float(roc_auc_score(y18[h3b], zs_sap[h3b])),
+            "zeroshot_esm2_on_3di_auc": float(roc_auc_score(y18[h3b], zs_esm[h3b])),
+            "zeroshot_saprot_no_3di_auc": float(roc_auc_score(y18[~h3b], zs_sap[~h3b])),
+            "zeroshot_esm2_no_3di_auc": float(roc_auc_score(y18[~h3b], zs_esm[~h3b])),
+            "zeroshot_3di_gated_blend_auc": float(roc_auc_score(y18, zs_routed_blend)),
+            "supervised_lgo_esm2_3sc_clean_auc": float(roc_auc_score(y18, oof_esm_lr)),
+            "supervised_lgo_3di_router_logreg_auc": float(roc_auc_score(y18, oof_rt_lr)),
+            "supervised_lgo_3di_router_lgbm_auc": float(roc_auc_score(y18, oof_rt_lgb)),
+            "supervised_fam_3di_router_logreg_auc": float(roc_auc_score(y18, oof_rt_fam)),
+            "delong_router_vs_esm2_only": dl_vs_esm,
+            "matched_alphamissense_n1816_logreg": dl_all_lr,
+            "matched_alphamissense_n1816_lgbm": dl_all_lgb,
+            "structured_3di_subset_n638_logreg_vs_AM": dl_3di_lr,
+            "structured_3di_subset_n638_lgbm_vs_AM": dl_3di_lgb,
+        }
+        (met_dir / "phase3_confidence_gated_3di_router.json").write_text(
+            json.dumps(router_summary, indent=2), encoding="utf-8"
+        )
+        print("\n=== Phase 3A-2: Confidence-Gated 3Di Structural Router (Shortcut-Free & MAF-Free) ===")
+        print(json.dumps(router_summary, indent=2))
 
     # 2. Direct Evaluation of Our ClinVar-Trained Probe on 17 Human Clinical ProteinGym DMS Assays
     dms_emb_path = emb_dir / "esm2_650m_proteingym_17dms.npz"

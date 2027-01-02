@@ -1,8 +1,8 @@
-"""Step 1 & 4: Shortcut-free ablation, paired bootstrap tests, and hard-subset stratification.
+"""Shortcut-free ablation, paired bootstrap significance tests, and hard-subset stratification.
 
-Quantifies the PURE mutation-centric lift of frozen ESM-2 650M representations after
-explicitly removing protein-length / positional ascertainment proxies (log_seq_len,
-rel_prot_pos) and wild-type context embeddings (h_wt).
+Quantifies the mutation-centric predictive lift of frozen ESM-2 650M representations after
+removing protein-length and positional ascertainment proxies (log_seq_len, rel_prot_pos)
+and wild-type context embeddings (h_wt).
 """
 
 from __future__ import annotations
@@ -78,14 +78,14 @@ def main() -> None:
     phys_clean = [c for c in phys_all if c not in shortcut_cols]
 
     emb = dict(np.load(emb_path, allow_pickle=True))
-    assert np.array_equal(emb["variant_id"], df["variant_id"].values), "Alignment mismatch!"
+    assert np.array_equal(emb["variant_id"], df["variant_id"].values), "Variant ID alignment mismatch."
 
     y = df["label"].to_numpy(dtype=int)
     genes = df["GeneSymbol"].to_numpy()
     fam_groups = make_gene_family_groups(df["GeneSymbol"]).to_numpy()
     seed = 42
 
-    # Mutation-only pLM scalars (NO entropy_wt / prob_wt_masked which reflect WT site priors!)
+    # Mutation-centric pLM scalars (excluding wild-type site priors entropy_wt and prob_wt_masked)
     llr_masked = emb["llr_masked"].reshape(-1, 1).astype(np.float32)
     llr_wt = emb["llr_wt"].reshape(-1, 1).astype(np.float32)
     l2_norm = emb["l2_norm"].reshape(-1, 1).astype(np.float32)
@@ -168,7 +168,7 @@ def main() -> None:
     print("\n=== Paired Bootstrap Significance Tests (2,000 resamples) ===")
     print(tests_df[["model_a", "model_b", "auc_a", "auc_b", "delta_auc", "ci_lo", "ci_hi", "p_value"]].to_string(index=False))
 
-    # Hard-subset stratification (Step 4)
+    # Hard-subset stratification
     gstats = df.groupby("GeneSymbol").agg(n_pos=("label", "sum"), n_neg=("label", lambda s: int((s == 0).sum())))
     mixed_genes = set(gstats[(gstats["n_pos"] >= 1) & (gstats["n_neg"] >= 1)].index)
 

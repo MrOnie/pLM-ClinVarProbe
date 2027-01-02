@@ -69,7 +69,7 @@ python -m plm_probe.run_scaling_and_sota_benchmark
 python -m plm_probe.run_shortcut_free_audit
 python -m plm_probe.run_full_sota_suite
 python -m plm_probe.run_10k_confirmatory
-python -m plm_probe.run_master_q1_enhancements
+python -m plm_probe.run_clinical_validation
 python -m plm_probe.run_phase3_eval
 ```
 

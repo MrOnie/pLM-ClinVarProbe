@@ -1,9 +1,9 @@
-"""Phase 3 Local Evaluation: Multi-Backbone (ESM-2 650M vs ProtT5-XL vs SaProt-650M) + Direct ProteinGym DMS Probe Test.
+"""Cross-architecture universality, confidence-gated 3Di structural routing, and direct ProteinGym DMS evaluation.
 
-Run automatically once the 3 Phase 3 Colab outputs are placed in data/embeddings/:
-  - prott5_xl_1843_embeddings.npz
-  - saprot_650m_1843_embeddings.npz
-  - esm2_650m_proteingym_17dms.npz
+Evaluates pre-extracted frozen embeddings stored in data/embeddings/:
+  - prott5_xl_1843_embeddings.npz (ProtT5-XL-UniRef50, 3B)
+  - saprot_650m_1843_embeddings.npz (SaProt-650M-AF2 with Foldseek 3Di structural tokens)
+  - esm2_650m_proteingym_17dms.npz (ESM-2 650M across 17 human clinical ProteinGym v1.3 DMS assays)
 """
 
 from __future__ import annotations
@@ -84,7 +84,7 @@ def main() -> None:
     bb_oofs = {}
     for bname, bpath in backbones:
         if not bpath.exists():
-            print(f"[Phase3] Missing {bpath.name} — skipping {bname}")
+            print(f"[Multi-Backbone] Missing {bpath.name} — skipping {bname}")
             continue
         emb = dict(np.load(bpath, allow_pickle=True))
         assert np.array_equal(emb["variant_id"], df18["variant_id"].values), f"Mismatch in {bpath.name}"
@@ -95,7 +95,7 @@ def main() -> None:
     if len(bb_rows) >= 2:
         bb_df = pd.DataFrame(bb_rows)
         bb_df.to_csv(met_dir / "phase3_multibackbone_comparison.csv", index=False)
-        print("\n=== Phase 3A: Multi-Backbone Universal Signal vs. Shortcut Audit (n=1,843) ===")
+        print("\n=== Cross-Architecture Signal vs. Shortcut Audit (n=1,843) ===")
         print(bb_df.to_string(index=False))
 
         fig, ax = plt.subplots(figsize=(9.6, 5.0))
@@ -200,7 +200,7 @@ def main() -> None:
         (met_dir / "phase3_confidence_gated_3di_router.json").write_text(
             json.dumps(router_summary, indent=2), encoding="utf-8"
         )
-        print("\n=== Phase 3A-2: Confidence-Gated 3Di Structural Router (Shortcut-Free & MAF-Free) ===")
+        print("\n=== Confidence-Gated 3Di Structural Router (Shortcut-Free & MAF-Free) ===")
         print(json.dumps(router_summary, indent=2))
 
     # 2. Direct Evaluation of Our ClinVar-Trained Probe on 17 Human Clinical ProteinGym DMS Assays
@@ -208,9 +208,9 @@ def main() -> None:
     if dms_emb_path.exists():
         df_dms = pd.read_parquet(proc_dir / "colab_proteingym_17human_dms_input.parquet")
         d_emb = dict(np.load(dms_emb_path, allow_pickle=True))
-        assert np.array_equal(d_emb["variant_id"], df_dms["variant_id"].values), "DMS variant_id mismatch!"
+        assert np.array_equal(d_emb["variant_id"], df_dms["variant_id"].values), "DMS variant_id alignment mismatch."
 
-        # Train sequence-only shortcut-free probe on ClinVar 10k STRICTLY EXCLUDING each tested DMS gene!
+        # Train sequence-only shortcut-free probe on ClinVar 10k excluding each evaluated DMS target gene
         df10 = pd.read_parquet(proc_dir / "clinvar_10k_verified_homology.parquet")
         e10 = dict(np.load(emb_dir / "esm2_650m_10k_embeddings.npz", allow_pickle=True))
         X10_seq = np.hstack([
@@ -233,7 +233,7 @@ def main() -> None:
         for dms_id, sub in df_dms.groupby("DMS_id", sort=True):
             idx = sub.index.to_numpy()
             gene = sub["GeneSymbol"].iloc[0]
-            # Exclude target gene from ClinVar 10k training!
+            # Exclude target gene from ClinVar 10k training set
             tr_mask = g10 != gene
             est = make_estimator("logistic_l2", seed=42)
             est.fit(X10_seq[tr_mask], y10[tr_mask])
@@ -257,7 +257,7 @@ def main() -> None:
 
         dms_res = pd.DataFrame(dms_rows)
         dms_res.to_csv(met_dir / "phase3_direct_proteingym_17dms_probe.csv", index=False)
-        print("\n=== Phase 3B: Direct Evaluation of ClinVar-Trained Probe on 17 Human DMS Assays ===")
+        print("\n=== Direct Gene-Excluded Evaluation on 17 Human Clinical DMS Assays ===")
         print(dms_res.to_string(index=False))
         print(f"Mean Spearman Zero-Shot: {dms_res['spearman_zeroshot_ESM2_650M'].mean():.4f} | Trained Probe (gene-excluded): {dms_res['spearman_trained_pLM_ClinVarProbe'].mean():.4f}")
 

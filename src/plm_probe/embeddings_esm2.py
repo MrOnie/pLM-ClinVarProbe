@@ -74,7 +74,7 @@ def extract_esm2_features(
     prob_wt_masked = np.zeros(n, dtype=np.float32)
     prob_mut_masked = np.zeros(n, dtype=np.float32)
 
-    # Cache unmasked WT forward passes by (cropped_seq) to save massive compute on genes with many variants!
+    # Cache unmasked WT forward passes per cropped sequence window to avoid redundant inference on multi-variant genes.
     wt_cache: dict[str, tuple[np.ndarray, np.ndarray]] = {}
     max_cache_items = 300
 

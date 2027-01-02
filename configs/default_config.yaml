@@ -27,4 +27,4 @@ modeling:
   n_splits: 5
   few_shot_sizes: [10, 25, 50, 100, 250, 500]
   calibration_method: "sigmoid"
-  bootstrap_resamples: 1000
+  bootstrap_resamples: 2000

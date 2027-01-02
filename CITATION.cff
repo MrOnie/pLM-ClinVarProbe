@@ -1,0 +1,24 @@
+cff-version: 1.2.0
+title: "pLM-ClinVarProbe: Disentangling Evolutionary Signal from Ascertainment Shortcuts in Frozen Protein Language Model Probes for Clinical Missense Variant Classification"
+message: "If you use this software or benchmark suite, please cite it using the metadata below."
+type: software
+authors:
+  - family-names: "Martínez"
+    given-names: "Ronie"
+    email: "ronie.martinez@epn.edu.ec"
+    orcid: "https://orcid.org/0009-0003-9640-3225"
+    affiliation: "Departamento de Informática y Ciencias de la Computación (DICC), Escuela Politécnica Nacional, Quito, Ecuador"
+repository-code: "https://github.com/MrOnie/pLM-ClinVarProbe"
+url: "https://github.com/MrOnie/pLM-ClinVarProbe"
+license: MIT
+version: "0.2.0"
+date-released: "2026-12-23"
+keywords:
+  - protein-language-models
+  - esm-2
+  - saprot
+  - clinvar
+  - missense-variants
+  - shortcut-learning
+  - acmg-amp
+  - variant-effect-prediction

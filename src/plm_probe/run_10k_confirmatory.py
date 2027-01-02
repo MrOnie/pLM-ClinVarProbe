@@ -1,15 +1,14 @@
-"""Definitive 10,000-variant confirmatory evaluation for pLM-ClinVarProbe.
+"""Confirmatory 10,000-variant homology-clustered benchmark for pLM-ClinVarProbe.
 
-Tests ALL key claims on 10,000 balanced UniProt-verified ClinVar GRCh38 missense variants
-(1,144 mixed genes -> 1,012 sequence-similarity homology clusters):
+Evaluates 10,000 balanced UniProt-verified ClinVar GRCh38 missense variants
+(1,144 mixed genes grouped into 1,012 sequence-similarity homology clusters):
   1. Leave-Gene-Out 5-fold CV
-  2. Sequence-Similarity Homology-Clustered 5-fold CV (5-mer Jaccard, catches CREBBP/EP300, SCN1A-11A, etc.)
-  3. Temporal Holdout (>= 2024, unseen genes)
+  2. Sequence-similarity homology-clustered 5-fold CV (5-mer Jaccard overlap)
+  3. Temporal holdout (>= 2024 in unseen clusters)
   4. Shortcut-free ablation (excluding log_seq_len, rel_prot_pos, entropy_wt, prob_wt_masked)
-  5. Strict shared-intersection benchmark vs AlphaMissense, REVEL, CADD, PolyPhen-2, SIFT, PrimateAI
-  6. Hard-subset stratification (non-conserved phyloP < 2, long proteins > 1022 aa)
-  7. Paired bootstrap 95% CIs and two-sided p-values
-  8. Publication-grade vector PDF + PNG figures
+  5. Shared-intersection benchmark vs. AlphaMissense, REVEL, CADD, PolyPhen-2, SIFT, PrimateAI
+  6. Hard-subset stratification (non-conserved phyloP < 2, giant proteins > 1022 aa)
+  7. Paired bootstrap 95% CIs and exact analytical paired DeLong p-values
 """
 
 from __future__ import annotations
@@ -44,7 +43,7 @@ def main() -> None:
     am = pd.read_parquet(root / "data/external/alphamissense_matched_10k.parquet")
     mv = pd.read_parquet(root / "data/external/myvariant_dbnsfp_10k.parquet")
 
-    assert np.array_equal(emb["variant_id"], df["variant_id"].values), "Embedding alignment mismatch!"
+    assert np.array_equal(emb["variant_id"], df["variant_id"].values), "Embedding alignment mismatch."
     df = df.merge(am[["variant_id", "am_score"]], on="variant_id", how="left")
     df = df.merge(
         mv[["variant_id", "revel", "cadd_phred", "polyphen2_hvar", "sift", "primateai", "gnomad_exome_af", "phyloP100way", "phastCons100way"]],
@@ -136,7 +135,7 @@ def main() -> None:
     print("\n=== ClinVar 10k Confirmatory Ablation (LGO vs. Homology-Clustered CV) ===")
     print(abl_df.to_string(index=False))
 
-    # 2. Temporal Holdout (>= 2024, unseen homology clusters!)
+    # 2. Temporal holdout (>= 2024, unseen homology clusters)
     has_y = df["eval_year"].notna()
     tr_m = (has_y & (df["eval_year"] < 2024)).to_numpy()
     te_raw = (has_y & (df["eval_year"] >= 2024)).to_numpy()
@@ -300,7 +299,7 @@ def main() -> None:
     fig.savefig(fig_dir / "clinvar10k_roc_prc.png")
     fig.savefig(fig_dir / "clinvar10k_roc_prc.pdf")
     plt.close(fig)
-    print(f"\n[10k] ALL confirmatory CSVs and PNG/PDF figures saved to {fig_dir}")
+    print(f"\n[10k] Saved confirmatory CSVs and PNG/PDF figures to {fig_dir}")
 
 
 if __name__ == "__main__":

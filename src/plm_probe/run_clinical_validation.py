@@ -1,16 +1,16 @@
-"""Phase 1 & Phase 2 Master Q1/D1 Enhancements for pLM-ClinVarProbe.
+"""Superfamily cross-validation, clinical stratification, negative controls, and ACMG/AMP PP3/BP4 calibration.
 
-Executes all local CPU scientific benchmarks and clinical evaluations:
+Executes downstream clinical and biophysical validation analyses:
   1. Pfam + 5-mer superfamily homology clustering (via UniProt REST API)
-  2. 100% disjoint confirmatory cohort (variant-disjoint and gene-disjoint from 1.8k)
-  3. Within-gene ROC-AUC distribution + boxplot + outlier audit (TTN, BRCA2, SCN5A, etc.)
-  4. MAF-free gnomAD rare-variant stratification + separate secondary triage ablation
-  5. True prospective post-2023 benchmark via monotonic ClinVar VariationID in unseen superfamilies
-  6. Conservation track ablation (phyloP vs phastCons), 5-seed stability, negative controls
-     (intra-gene permutation + ClinVar synonymous shortcut audit), and TreeSHAP summary
-  7. Decision-Curve Analysis, Sensitivity @ 95/99% Spec, Brier decomposition, and ClinGen
-     ACMG/AMP PP3/BP4 Local Likelihood Ratio calibration (Pejaver et al., 2022)
-  8. AlphaFold DB per-residue pLDDT structural disorder (IDP) stratification vs AlphaMissense
+  2. Discovery-disjoint confirmatory evaluation (variant-disjoint and gene-disjoint subsets)
+  3. Within-gene ROC-AUC distribution and outlier audit across mixed clinical genes
+  4. MAF-free gnomAD allele frequency stratification
+  5. Dual-criterion prospective post-2023 benchmark via monotonic ClinVar VariationID in unseen superfamilies
+  6. Conservation track ablation (phyloP vs. phastCons), 5-seed stability, negative controls
+     (intra-gene permutation and ClinVar synonymous SNV audit), and TreeSHAP attribution
+  7. Decision Curve Analysis, sensitivity at 95%/99% specificity, Brier decomposition, and ClinGen
+     ACMG/AMP PP3/BP4 local likelihood ratio calibration (Pejaver et al., 2022)
+  8. AlphaFold DB per-residue pLDDT structural order / disorder stratification
 """
 
 from __future__ import annotations
@@ -92,7 +92,7 @@ def fetch_pfam_annotations(uniprot_ids: list[str], cache_path: Path) -> dict[str
 
 
 def build_pfam_kmer_superfamilies(df: pd.DataFrame, pfam_map: dict[str, set[str]]) -> pd.Series:
-    """Connected-components clustering uniting ANY shared Pfam domain OR 5-mer overlap."""
+    """Connected-components clustering uniting shared Pfam domains or 5-mer sequence overlap."""
     uniq = df[["GeneSymbol", "uniprot_id", "sequence"]].drop_duplicates("GeneSymbol").reset_index(drop=True)
     genes = uniq["GeneSymbol"].tolist()
     n = len(genes)
@@ -289,7 +289,7 @@ def fetch_alphafold_plddt(df18: pd.DataFrame, cache_path: Path) -> pd.Series:
 # 4. Synonymous ClinVar Shortcut Control
 # ---------------------------------------------------------------------------
 def run_synonymous_shortcut_control(raw_clinvar_gz: Path, seq_cache: Path) -> dict[str, float]:
-    """Extract >=2-star ClinVar GRCh38 synonymous SNVs and test whether length/pos shortcuts cheat."""
+    """Extract >=2-star ClinVar GRCh38 synonymous SNVs and quantify length/position shortcut signal."""
     if not raw_clinvar_gz.exists():
         return {}
     syn_re_eq = re.compile(r"\(p\.[A-Z][a-z]{2}(\d+)=\)")
@@ -522,9 +522,9 @@ def main() -> None:
         oof_prosp_lgbm = np.full(len(df10), np.nan, dtype=np.float64)
         oof_prosp_logreg = np.full(len(df10), np.nan, dtype=np.float64)
         for tr_idx, te_idx in gkf_prosp.split(X10_mut_clean, y10, groups=sf10):
-            # Train STRICTLY on pre-cutoff historical entries in disjoint training superfamilies
+            # Train strictly on pre-cutoff historical entries in disjoint training superfamilies
             tr_hist = tr_idx[vid_num[tr_idx] < vid_cut]
-            # Test STRICTLY on dual-criterion newly created & recently evaluated entries in held-out superfamilies
+            # Test strictly on dual-criterion newly created and recently evaluated entries in held-out superfamilies
             te_new = te_idx[(eval_yr[te_idx] >= 2024) & (vid_num[te_idx] >= vid_cut)]
             if len(te_new) == 0 or len(np.unique(y10[tr_hist])) < 2:
                 continue
@@ -796,7 +796,7 @@ def main() -> None:
         fig.savefig(fig_dir / "alphafold_plddt_stratification.pdf")
         plt.close(fig)
 
-    print("\n[MASTER Q1 SUITE] ALL Phase 1 & Phase 2 tables and figures completed!")
+    print("\n[Clinical Validation] Saved all tables and figures.")
 
 
 if __name__ == "__main__":

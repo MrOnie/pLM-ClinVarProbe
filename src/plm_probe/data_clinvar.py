@@ -162,7 +162,7 @@ def curate_clinvar(
             )
 
     if not filtered_chunks:
-        raise RuntimeError("No ClinVar missense variants passed filtering!")
+        raise RuntimeError("No ClinVar missense variants passed filtering.")
 
     full_df = pd.concat(filtered_chunks, ignore_index=True)
     # Deduplicate per protein variant keeping highest review stars then latest year

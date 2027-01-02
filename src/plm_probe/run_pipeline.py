@@ -1,4 +1,13 @@
-"""End-to-end orchestration CLI for pLM-ClinVarProbe."""
+"""End-to-end command-line orchestration for pLM-ClinVarProbe.
+
+Stages:
+  - data: Download and curate GRCh38 ClinVar missense variants and verify UniProtKB WT residues.
+  - features: Compute physicochemical substitution descriptors and UCSC vertebrate conservation scores.
+  - embed: Extract frozen ESM-2 hidden states and masked-marginal log-likelihood ratios.
+  - eval: Run Leave-Gene-Out and family-clustered cross-validation, few-shot curves, and diagnostic plots.
+  - predict-acmg: Score external missense variants and assign calibrated ClinGen ACMG/AMP PP3/BP4 tiers.
+  - all: Execute data, features, embed, and eval sequentially.
+"""
 
 from __future__ import annotations
 
@@ -61,7 +70,7 @@ def run_data_stage(cfg: dict, root: Path) -> Path:
     verified_path = proc_dir / "clinvar_verified_with_seq.parquet"
     verified.to_parquet(verified_path, index=False)
 
-    # Also save a lightweight sequence-free copy for easy upload to Google Colab!
+    # Export a compact variant-and-sequence table for GPU feature extraction.
     colab_input = verified[[
         "variant_id", "GeneSymbol", "uniprot_id", "wt_aa", "prot_pos", "mut_aa",
         "seq_len", "label", "eval_year", "Chromosome", "pos_hg38", "sequence"
@@ -122,7 +131,7 @@ def run_eval_stage(
     cons_cols = [c for c in col_meta["cons_cols"] if df[c].notna().sum() > 20]
 
     emb = dict(np.load(emb_path, allow_pickle=True))
-    assert np.array_equal(emb["variant_id"], df["variant_id"].values), "Variant ID alignment mismatch!"
+    assert np.array_equal(emb["variant_id"], df["variant_id"].values), "Variant ID alignment mismatch."
 
     y = df["label"].to_numpy(dtype=int)
     genes = df["GeneSymbol"].to_numpy()
@@ -130,8 +139,8 @@ def run_eval_stage(
     seed = cfg["project"]["random_seed"]
     n_splits = cfg["modeling"]["n_splits"]
 
-    # 1. Zero-shot baselines (no clinical labels used!)
-    zs_masked_score = -emb["llr_masked"].astype(np.float32)  # lower LLR => more pathogenic
+    # 1. Zero-shot baselines (unsupervised masked-marginal and wild-type-marginal scores)
+    zs_masked_score = -emb["llr_masked"].astype(np.float32)  # lower LLR indicates higher deleteriousness
     zs_wt_score = -emb["llr_wt"].astype(np.float32)
     zs_l2_score = emb["l2_norm"].astype(np.float32)
     zs_cos_score = emb["cos_dist"].astype(np.float32)

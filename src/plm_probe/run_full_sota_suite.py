@@ -1,7 +1,7 @@
-"""Comprehensive SOTA comparison suite: ESM-2 (35M/150M/650M) vs AlphaMissense, REVEL, CADD, PolyPhen-2, SIFT, PrimateAI.
+"""Multi-predictor comparison suite on the discovery cohort (ESM-2 35M/150M/650M vs. external baselines).
 
-Computes metrics on the COMPLETE shared intersection across ALL predictors (strict apples-to-apples),
-plus pairwise matched comparisons vs. AlphaMissense and REVEL, and generates publication-grade figures (PNG/PDF).
+Evaluates metrics on the shared variant intersection across AlphaMissense, REVEL, CADD,
+PolyPhen-2, SIFT, and PrimateAI, and exports vector PDF and PNG figures.
 """
 
 from __future__ import annotations

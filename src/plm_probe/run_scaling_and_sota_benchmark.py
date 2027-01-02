@@ -1,8 +1,8 @@
-"""Steps 2 & 3: Matched ESM-2 scaling law (35M -> 150M -> 650M) and AlphaMissense SOTA benchmark.
+"""Matched ESM-2 scaling law (35M -> 150M -> 650M) and AlphaMissense benchmark on the discovery cohort.
 
-All metrics computed on the EXACT same verified ClinVar GRCh38 variants (n=1,843; and exact
-matched intersection with AlphaMissense) with Leave-Gene-Out 5-fold CV, shortcut-free feature
-ablation, paired bootstrap 95% CIs, hard-subset stratification, and publication figures (PNG/PDF).
+Evaluates all models on the same 1,843 UniProt-verified ClinVar GRCh38 missense variants
+(and matched coordinate intersection with AlphaMissense) under Leave-Gene-Out 5-fold CV,
+shortcut-free feature ablation, paired bootstrap confidence intervals, and hard-subset stratification.
 """
 
 from __future__ import annotations

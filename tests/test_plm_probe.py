@@ -168,7 +168,7 @@ def test_shortcut_free_column_guard_rejects_length_position_and_maf():
 
 def test_pfam_superfamily_clustering_is_order_invariant():
     """Verify connected-component superfamily IDs are strictly deterministic regardless of set ordering."""
-    from plm_probe.run_master_q1_enhancements import build_pfam_kmer_superfamilies
+    from plm_probe.run_clinical_validation import build_pfam_kmer_superfamilies
 
     df_toy = pd.DataFrame({
         "GeneSymbol": ["SCN1A", "SCN5A", "BRCA1"],

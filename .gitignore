@@ -1,4 +1,4 @@
-# Python / Virtual environments
+# Python / virtual environments
 .venv/
 __pycache__/
 *.py[cod]
@@ -9,27 +9,16 @@ __pycache__/
 dist/
 build/
 
-# Large raw / external genomic downloads (>100 MB; reproducible via pipeline scripts)
+# Large raw / external genomic downloads (>100 MB; retrieved via pipeline scripts)
 data/raw/
 data/external/*.gz
 data/external/*.zip
 data/external/*.tsv
 data/embeddings/*.partial.npz
 
-# Manuscript & submission materials (excluded from public code repository)
+# Manuscript & local archives (excluded from public code repository)
 manuscript/
-manuscript.zip
 *.zip
-
-# Internal working logs, audits, and validation notes
-docs/PROCESS_LOG.md
-docs/CHANGES_AND_ADAPTATIONS.md
-docs/REFERENCES_VERIFIED.md
-docs/MANUSCRIPT_DRAFT.md
-*AUDIT*.md
-*ACTION_PLAN*.md
-*PROPOSAL*.md
-*_internal*
 scratch/
 
 # Local OS & IDE files

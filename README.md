@@ -155,15 +155,15 @@ Pre-extracted frozen embeddings and curated processed tables are included under 
 python -m plm_probe.run_scaling_and_sota_benchmark   # ESM-2 scaling law & AlphaMissense (n = 1,843)
 python -m plm_probe.run_shortcut_free_audit          # Shortcut-free ablation & paired bootstrap tests
 python -m plm_probe.run_full_sota_suite              # Multi-predictor shared SOTA benchmark
-python -m plm_probe.run_10k_confirmatory             # 10k homology-clustered & temporal evaluation
-python -m plm_probe.run_master_q1_enhancements       # Pfam CV, within-gene, gnomAD, pLDDT, PP3/BP4, SHAP
+python -m plm_probe.run_10k_confirmatory             # 10k homology-clustered & DeLong evaluation
+python -m plm_probe.run_clinical_validation          # Pfam CV, within-gene, gnomAD, pLDDT, PP3/BP4, SHAP
 python -m plm_probe.run_phase3_eval                  # ProtT5-XL, SaProt-650M, 3Di router & 17 DMS assays
 ```
 
-Outputs are written to `results/metrics/` (`.csv` / `.json`) and `results/figures/` (vector TrueType `.pdf` and 300 DPI `.png`). For full data provenance and raw download instructions, see [docs/REPRODUCIBILITY.md](docs/REPRODUCIBILITY.md).
+Outputs are written to `results/metrics/` (`.csv` / `.json`) and `results/figures/` (vector TrueType `.pdf` and 300 DPI `.png`). For full data provenance, raw download instructions, and module architecture, see [docs/REPRODUCIBILITY.md](docs/REPRODUCIBILITY.md) and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ### 4. Score Custom Variants with ACMG/AMP `PP3/BP4` Evidence Tiers
-Given a CSV containing `wt_aa`, `mut_aa`, `llr_masked`, `llr_wt`, `prob_mut_masked`, `phyloP100way`, and `phastCons100way`, assign calibrated pathogenicity probabilities and ClinGen `PP3/BP4` tiers via the CLI:
+Given a CSV containing either precomputed `prob_pathogenic` values or raw shortcut-free features (`wt_aa`, `mut_aa`, `llr_masked`, `llr_wt`, `prob_mut_masked`, `phyloP100way`, and `phastCons100way`), assign calibrated pathogenicity probabilities and ClinGen `PP3/BP4` tiers via the CLI:
 
 ```bash
 plm-probe --stage predict-acmg --input-csv my_variants.csv --output-csv my_variants_acmg.csv
@@ -189,8 +189,13 @@ All GPU feature extraction is self-contained and runs on a free Google Colab **T
 ```text
 pLM-ClinVarProbe/
 ├── configs/default_config.yaml      # Pipeline & hyperparameter defaults
-├── data/                            # Curated processed tables & frozen .npz embeddings
-├── docs/REPRODUCIBILITY.md          # Complete hardware, data source & reproduction guide
+├── data/
+│   ├── embeddings/                  # Frozen .npz representations (ESM-2, ProtT5, SaProt, DMS)
+│   ├── external/                    # Matched coordinate scores & ProteinGym v1.3 metadata
+│   └── processed/                   # UniProt-verified ClinVar cohorts & Pfam domain caches
+├── docs/
+│   ├── ARCHITECTURE.md              # Package architecture, feature schemas & ACMG cutoffs
+│   └── REPRODUCIBILITY.md           # Complete hardware, data source & reproduction guide
 ├── notebooks/                       # Self-contained Google Colab T4 GPU notebooks
 ├── results/
 │   ├── figures/                     # Publication-ready vector PDF (TrueType) & PNG figures
@@ -198,6 +203,7 @@ pLM-ClinVarProbe/
 ├── src/plm_probe/                   # Core Python package (CLI: `plm-probe`)
 ├── tests/test_plm_probe.py          # Pytest invariants & anti-leakage CV test suite
 ├── .github/workflows/ci.yml         # Automated CI workflow
+├── CITATION.cff                     # Citation metadata (CFF 1.2.0)
 ├── pyproject.toml                   # Package metadata & dependencies
 └── LICENSE                          # MIT License
 ```

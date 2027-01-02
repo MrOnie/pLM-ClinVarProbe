@@ -1,8 +1,7 @@
-"""Fast local CPU pilot runner: 250 balanced verified variants, centered 256-aa window.
+"""Local CPU pilot evaluation on 250 balanced UniProt-verified ClinVar variants (256-aa centered window).
 
-Proves the entire pLM-ClinVarProbe pipeline end-to-end (data -> features -> ESM-2 ->
-anti-leakage CV -> ablation -> few-shot -> calibration -> figures) in ~2 minutes on CPU.
-For the full 1,843+ variant dataset at 1022-aa context (35M + 650M), use the Google Colab notebook.
+Executes the end-to-end pLM-ClinVarProbe pipeline (ESM-2 35M extraction, grouped cross-validation,
+ablation, few-shot learning curve, calibration, and diagnostic plots) on a standard CPU.
 """
 
 from __future__ import annotations
@@ -126,7 +125,7 @@ def main() -> None:
     print(f"\n=== Family-Clustered 5-Fold CV ({tag}) ===")
     print(fam_df[["experiment", "roc_auc", "pr_auc", "mcc", "brier"]].to_string(index=False))
 
-    # Also save classic tabular-only baseline across FULL 1,843 verified variants (instant on CPU!)
+    # Evaluate non-pLM tabular baselines across the full 1,843-variant discovery cohort
     full_y = full_feat["label"].to_numpy(dtype=int)
     full_genes = full_feat["GeneSymbol"].to_numpy()
     full_fam = make_gene_family_groups(full_feat["GeneSymbol"]).to_numpy()
